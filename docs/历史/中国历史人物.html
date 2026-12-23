@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国历史代表人物</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', serif;
+            background: linear-gradient(135deg, #1a1c2e 0%, #2d1f3d 50%, #1a2332 100%);
+            min-height: 100vh; color: #fff; overflow-x: hidden;
+        }
+        header {
+            text-align: center; padding: 50px 20px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(90deg, #c9a227, #f4d03f, #c9a227);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle { color: #a0aec0; font-size: 1.2rem; }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px 20px; }
+        
+        .period-section {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 35px; margin-bottom: 30px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .period-header {
+            display: flex; align-items: center; gap: 15px;
+            margin-bottom: 30px; padding-bottom: 20px;
+            border-bottom: 2px solid rgba(201,162,39,0.3);
+        }
+        
+        .period-icon { font-size: 2.5rem; }
+        .period-info { flex: 1; }
+        .period-title { font-size: 1.8rem; color: #f4d03f; margin-bottom: 5px; }
+        .period-years { color: #6b7280; font-size: 0.95rem; }
+        
+        .figures-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr));
+            gap: 25px;
+        }
+        
+        .figure-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 25px; text-align: center;
+            border-top: 4px solid #4ecdc4;
+            transition: all 0.3s ease; cursor: pointer;
+        }
+        
+        .figure-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(78,205,196,0.2);
+        }
+        
+        .figure-avatar {
+            width: 100px; height: 100px; margin: 0 auto 15px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4ecdc4, #44a3a0);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3rem;
+            box-shadow: 0 8px 25px rgba(78,205,196,0.3);
+        }
+        
+        .figure-name {
+            font-size: 1.3rem; color: #4ecdc4; font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .figure-title {
+            color: #6b7280; font-size: 0.9rem; margin-bottom: 12px;
+        }
+        
+        .figure-desc {
+            color: #a0aec0; font-size: 0.9rem; line-height: 1.6;
+        }
+        
+        .figure-tags {
+            display: flex; flex-wrap: justify-content: center; gap: 8px;
+            margin-top: 15px;
+        }
+        
+        .tag {
+            background: rgba(201,162,39,0.2); padding: 5px 12px;
+            border-radius: 15px; font-size: 0.8rem; color: #c9a227;
+        }
+        
+        .category-tabs {
+            display: flex; gap: 15px; margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 10px 25px; border-radius: 25px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #a0aec0; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-btn.active {
+            background: rgba(201,162,39,0.3);
+            border-color: #c9a227;
+            color: #f4d03f;
+        }
+        
+        .tab-btn:hover { background: rgba(255,255,255,0.15); }
+        
+        .legend-section {
+            display: flex; justify-content: center; gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 30px; padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .legend-item {
+            display: flex; align-items: center; gap: 10px;
+        }
+        
+        .legend-color {
+            width: 20px; height: 20px; border-radius: 5px;
+        }
+        
+        .legend-text { color: #a0aec0; font-size: 0.9rem; }
+        
+        .highlight-box {
+            background: rgba(201,162,39,0.1); border-left: 4px solid #c9a227;
+            padding: 20px; border-radius: 0 10px 10px 0;
+            margin: 20px 0;
+        }
+        
+        .highlight-box p { color: #f4d03f; font-size: 1.05rem; line-height: 1.7; }
+        
+        footer {
+            text-align: center; padding: 40px; color: #6b7280;
+            font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .figures-grid { grid-template-columns: 1fr; }
+            .category-tabs { justify-content: center; }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>中国历史代表人物</h1>
+        <p class="subtitle">各个时期的杰出人物</p>
+    </header>
+
+    <div class="container">
+        <div class="legend-section">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4ecdc4;"></div>
+                <span class="legend-text">政治领袖</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ff6b6b;"></div>
+                <span class="legend-text">军事名将</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #7c3aed;"></div>
+                <span class="legend-text">思想文化</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #f4d03f;"></div>
+                <span class="legend-text">科技巨匠</span>
+            </div>
+        </div>
+
+        <div class="period-section">
+            <div class="period-header">
+                <div class="period-icon">🏛️</div>
+                <div class="period-info">
+                    <div class="period-title">先秦时期</div>
+                    <div class="period-years">约前2070 - 前221年</div>
+                </div>
+            </div>
+            
+            <div class="figures-grid">
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">周文王</div>
+                    <div class="figure-title">周朝奠基者</div>
+                    <div class="figure-desc">在位期间广施仁政，礼贤下士，为周朝建立奠定基础。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">📚</div>
+                    <div class="figure-name">孔子</div>
+                    <div class="figure-title">儒家创始人</div>
+                    <div class="figure-desc">春秋时期思想家、教育家，开创儒家学派，影响中国两千多年。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">🌿</div>
+                    <div class="figure-name">老子</div>
+                    <div class="figure-title">道家创始人</div>
+                    <div class="figure-desc">春秋时期思想家，《道德经》作者，道家学派创始人。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">孙子</div>
+                    <div class="figure-title">兵家鼻祖</div>
+                    <div class="figure-desc">春秋时期军事家，《孙子兵法》作者，被誉为"兵圣"。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚖️</div>
+                    <div class="figure-name">墨子</div>
+                    <div class="figure-title">墨家创始人</div>
+                    <div class="figure-desc">战国时期思想家，主张"兼爱""非攻"，创立墨家学派。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">🏛️</div>
+                    <div class="figure-name">秦始皇</div>
+                    <div class="figure-title">统一六国</div>
+                    <div class="figure-desc">战国时期秦国国君，统一六国，建立中国第一个大一统王朝。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span><span class="tag">军事名将</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="period-section">
+            <div class="period-header">
+                <div class="period-icon">⚔️</div>
+                <div class="period-info">
+                    <div class="period-title">秦汉时期</div>
+                    <div class="period-years">前221 - 220年</div>
+                </div>
+            </div>
+            
+            <div class="figures-grid">
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">刘邦</div>
+                    <div class="figure-title">汉高祖</div>
+                    <div class="figure-desc">汉朝开国皇帝，推翻秦朝，建立汉朝，实行休养生息政策。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">项羽</div>
+                    <div class="figure-title">西楚霸王</div>
+                    <div class="figure-desc">秦末起义军领袖，巨鹿之战大破秦军，楚汉之争中败于刘邦。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">汉武帝</div>
+                    <div class="figure-title">汉武大帝</div>
+                    <div class="figure-desc">西汉第七位皇帝，在位期间国力鼎盛，派张骞出使西域。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">🌍</div>
+                    <div class="figure-name">张骞</div>
+                    <div class="figure-title">丝绸之路开拓者</div>
+                    <div class="figure-desc">西汉外交家，两次出使西域，开辟丝绸之路。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">卫青</div>
+                    <div class="figure-title">大司马大将军</div>
+                    <div class="figure-desc">西汉名将，多次率军击败匈奴，收复河朔之地。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">📜</div>
+                    <div class="figure-name">司马迁</div>
+                    <div class="figure-title">史学家</div>
+                    <div class="figure-desc>西汉史学家，著有《史记》，被誉为"史家之绝唱"。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="period-section">
+            <div class="period-header">
+                <div class="period-icon">🏰</div>
+                <div class="period-info">
+                    <div class="period-title">三国时期</div>
+                    <div class="period-years">220 - 280年</div>
+                </div>
+            </div>
+            
+            <div class="figures-grid">
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">曹操</div>
+                    <div class="figure-title">魏王</div>
+                    <div class="figure-desc">东汉末年政治家、军事家、文学家，曹魏政权奠基者。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">刘备</div>
+                    <div class="figure-title">蜀汉昭烈帝</div>
+                    <div class="figure-desc">蜀汉开国皇帝，以仁德著称，三顾茅庐请诸葛亮出山。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">孙权</div>
+                    <div class="figure-title">吴大帝</div>
+                    <div class="figure-desc">东吴开国皇帝，据有江南，与蜀、魏形成三足鼎立。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">🧠</div>
+                    <div class="figure-name">诸葛亮</div>
+                    <div class="figure-title">蜀汉丞相</div>
+                    <div class="figure-desc">三国时期蜀汉丞相，杰出的政治家、军事家、发明家。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">关羽</div>
+                    <div class="figure-title">武圣</div>
+                    <div class="figure-desc">蜀汉名将，忠义无双，被后世尊为"武圣"。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">周瑜</div>
+                    <div class="figure-title">东吴大都督</div>
+                    <div class="figure-desc">东吴名将，赤壁之战总指挥，羽扇纶巾，英姿飒爽。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="period-section">
+            <div class="period-header">
+                <div class="period-icon">🏮</div>
+                <div class="period-info">
+                    <div class="period-title">隋唐时期</div>
+                    <div class="period-years">581 - 907年</div>
+                </div>
+            </div>
+            
+            <div class="figures-grid">
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">杨坚</div>
+                    <div class="figure-title">隋文帝</div>
+                    <div class="figure-desc">隋朝开国皇帝，统一中国，开创"开皇之治"。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">李世民</div>
+                    <div class="figure-title">唐太宗</div>
+                    <div class="figure-desc">唐朝第二位皇帝，开创"贞观之治"，被尊为"天可汗"。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">武则天</div>
+                    <div class="figure-title">中国唯一女皇帝</div>
+                    <div class="figure-desc">中国历史上唯一的女皇帝，在位期间国力强盛。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">李靖</div>
+                    <div class="figure-title">卫国公</div>
+                    <div class="figure-desc">唐朝名将，平定东突厥，战功卓著，著有兵书。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">✈️</div>
+                    <div class="figure-name">玄奘</div>
+                    <div class="figure-title">三藏法师</div>
+                    <div class="figure-desc">唐代高僧，西行印度取经，促进佛教传播。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">📝</div>
+                    <div class="figure-name">李白</div>
+                    <div class="figure-title">诗仙</div>
+                    <div class="figure-desc">唐代伟大诗人，被誉为"诗仙"，诗歌豪放飘逸。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="period-section">
+            <div class="period-header">
+                <div class="period-icon">📜</div>
+                <div class="period-info">
+                    <div class="period-title">宋元时期</div>
+                    <div class="period-years">960 - 1368年</div>
+                </div>
+            </div>
+            
+            <div class="figures-grid">
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">赵匡胤</div>
+                    <div class="figure-title">宋太祖</div>
+                    <div class="figure-desc">宋朝开国皇帝，通过陈桥兵变登基，建立宋朝。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">岳飞</div>
+                    <div class="figure-title">抗金名将</div>
+                    <div class="figure-desc">南宋抗金名将，精忠报国，被奸臣秦桧陷害。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚗️</div>
+                    <div class="figure-name">沈括</div>
+                    <div class="figure-title">科学家</div>
+                    <div class="figure-desc">北宋科学家，著有《梦溪笔谈》，涉及多学科领域。</div>
+                    <div class="figure-tags"><span class="tag">科技巨匠</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">成吉思汗</div>
+                    <div class="figure-title">蒙古帝国大汗</div>
+                    <div class="figure-desc">统一蒙古各部，建立蒙古帝国，远征欧亚大陆。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">✍️</div>
+                    <div class="figure-name">苏轼</div>
+                    <div class="figure-title">文学家</div>
+                    <div class="figure-desc">北宋著名文学家、书画家，唐宋八大家之一。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">📚</div>
+                    <div class="figure-name">关汉卿</div>
+                    <div class="figure-title">元曲大家</div>
+                    <div class="figure-desc">元代戏曲家，代表作《窦娥冤》，被誉为"曲圣"。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="period-section">
+            <div class="period-header">
+                <div class="period-icon">🏯</div>
+                <div class="period-info">
+                    <div class="period-title">明清时期</div>
+                    <div class="period-years">1368 - 1912年</div>
+                </div>
+            </div>
+            
+            <div class="figures-grid">
+                <div class="figure-card">
+                    <div class="figure-avatar">👑</div>
+                    <div class="figure-name">朱元璋</div>
+                    <div class="figure-title">明太祖</div>
+                    <div class="figure-desc">明朝开国皇帝，出身贫寒，推翻元朝统治。</div>
+                    <div class="figure-tags"><span class="tag">政治领袖</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">🌍</div>
+                    <div class="figure-name">郑和</div>
+                    <div class="figure-title">航海家</div>
+                    <div class="figure-desc">明代航海家，七次下西洋，最远到达非洲东海岸。</div>
+                    <div class="figure-tags"><span class="tag">科技巨匠</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">📜</div>
+                    <div class="figure-name">李时珍</div>
+                    <div class="figure-title">医药学家</div>
+                    <div class="figure-desc">明代医药学家，著有《本草纲目》，被誉为"药圣"。</div>
+                    <div class="figure-tags"><span class="tag">科技巨匠</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">📚</div>
+                    <div class="figure-name">曹雪芹</div>
+                    <div class="figure-title">文学家</div>
+                    <div class="figure-desc">清代文学家，著有《红楼梦》，中国古典小说巅峰之作。</div>
+                    <div class="figure-tags"><span class="tag">思想文化</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚔️</div>
+                    <div class="figure-name">郑成功</div>
+                    <div class="figure-title">民族英雄</div>
+                    <div class="figure-desc">明末清初军事家，收复台湾，维护国家领土完整。</div>
+                    <div class="figure-tags"><span class="tag">军事名将</span></div>
+                </div>
+                <div class="figure-card">
+                    <div class="figure-avatar">⚗️</div>
+                    <div class="figure-name">徐光启</div>
+                    <div class="figure-title">科学家</div>
+                    <div class="figure-desc">明代科学家，翻译《几何原本》，推广西方科学。</div>
+                    <div class="figure-tags"><span class="tag">科技巨匠</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>中国历史代表人物可视化科普 | 致敬历史伟人</p>
+    </footer>
+
+    <script>
+        const cards = document.querySelectorAll('.figure-card');
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateY(-8px) scale(1.02)';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素赛车</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            image-rendering: pixelated;
+            background-color: #1a202c;
+            font-family: 'Inter', sans-serif;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        .shake {
+            animation: shake 0.1s linear 2;
+        }
+        @keyframes shake {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(-2px, 2px); }
+            50% { transform: translate(2px, -2px); }
+            75% { transform: translate(-2px, -2px); }
+            100% { transform: translate(0,0); }
+        }
+        #gameCanvas {
+            image-rendering: pixelated;
+            display: block;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 text-white">
+    <!-- 游戏信息栏 -->
+    <div id="gameUI" class="w-full max-w-md bg-[#2c5282] px-4 py-2 rounded-t-lg flex justify-between items-center text-sm md:text-base">
+        <div>分数: <span id="score">0</span></div>
+        <div>等级: <span id="level">1</span></div>
+        <div id="lives">生命: ❤️❤️❤️</div>
+    </div>
+
+    <!-- 游戏画布 -->
+    <canvas id="gameCanvas" class="bg-[#2d3748] rounded-b-lg border-2 border-[#4a5568]"></canvas>
+
+    <!-- 触摸控制按钮 -->
+    <div class="mt-4 flex gap-8 md:hidden">
+        <button id="leftBtn" class="bg-[#4a5568] hover:bg-[#718096] text-3xl w-16 h-16 rounded-full flex items-center justify-center">⬅️</button>
+        <button id="rightBtn" class="bg-[#4a5568] hover:bg-[#718096] text-3xl w-16 h-16 rounded-full flex items-center justify-center">➡️</button>
+    </div>
+
+    <!-- 游戏浮层 -->
+    <div id="gameOverlay" class="fixed inset-0 bg-black/80 flex flex-col items-center justify-center z-50 text-center px-4">
+        <h1 class="pixel-font text-3xl md:text-4xl text-blue-400 mb-6">像素赛车</h1>
+        <p class="text-lg mb-2">⬅️ ➡️ 切换车道</p>
+        <p class="text-lg mb-6">躲避障碍物，坚持更久！</p>
+        <button id="startBtn" class="pixel-font bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded text-lg">开始游戏</button>
+    </div>
+
+    <script>
+        // 基础配置
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const pixelSize = 10;
+        let canvasWidth = 500;
+        let canvasHeight = 750;
+        
+        // 车道配置（3车道）
+        const lanes = [100, 250, 400];
+        const roadWidth = 300;
+        const grassWidth = 100;
+
+        // 游戏状态
+        let gameState = 'start'; // start, playing, levelUp, gameOver
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let gameSpeed = 1.5;
+        let maxSpeed = 7;
+        let obstacleInterval = 2500;
+        let minObstacleInterval = 500;
+        let maxObstacles = 7;
+        let lastObstacleTime = 0;
+        let roadLineY = 0;
+
+        // 玩家赛车
+        const playerCar = {
+            x: lanes[1],
+            y: canvasHeight - 100,
+            width: 5 * pixelSize,
+            height: 7 * pixelSize,
+            speed: 5,
+            maxSpeed: 8,
+            targetLane: 1
+        };
+
+        // 障碍物数组
+        let obstacles = [];
+
+        // 像素图案定义
+        const carPattern = [
+            [0,1,1,1,0],
+            [1,1,2,1,1],
+            [1,1,1,1,1],
+            [0,1,1,1,0],
+            [0,1,1,1,0],
+            [1,0,0,0,1],
+            [1,1,0,1,1]
+        ];
+        const conePattern = [
+            [0,1,1,0],
+            [1,2,2,1],
+            [1,2,2,1],
+            [1,1,1,1]
+        ];
+        const barrierPattern = [
+            [1,2,1,2,1,2],
+            [1,2,1,2,1,2],
+            [1,1,1,1,1,1]
+        ];
+        const potholePattern = [
+            [1,1,1],
+            [1,0,1]
+        ];
+
+        // DOM元素
+        const gameOverlay = document.getElementById('gameOverlay');
+        const startBtn = document.getElementById('startBtn');
+        const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const livesEl = document.getElementById('lives');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+
+        // 初始化画布尺寸
+        function resizeCanvas() {
+            const maxWidth = Math.min(window.innerWidth - 20, 500);
+            const ratio = canvasHeight / canvasWidth;
+            canvas.width = maxWidth;
+            canvas.height = maxWidth * ratio;
+            ctx.imageSmoothingEnabled = false;
+        }
+
+        // 绘制像素图形
+        function drawPixelPattern(pattern, x, y, color1, color2) {
+            pattern.forEach((row, dy) => {
+                row.forEach((pixel, dx) => {
+                    if (pixel === 1) {
+                        ctx.fillStyle = color1;
+                        ctx.fillRect(x + dx * pixelSize, y + dy * pixelSize, pixelSize, pixelSize);
+                    } else if (pixel === 2) {
+                        ctx.fillStyle = color2;
+                        ctx.fillRect(x + dx * pixelSize, y + dy * pixelSize, pixelSize, pixelSize);
+                    }
+                });
+            });
+        }
+
+        // 绘制道路
+        function drawRoad() {
+            // 草地
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(0, 0, grassWidth, canvas.height);
+            ctx.fillRect(canvas.width - grassWidth, 0, grassWidth, canvas.height);
+            
+            // 路面
+            ctx.fillStyle = '#718096';
+            ctx.fillRect(grassWidth, 0, roadWidth, canvas.height);
+            
+            // 道路虚线
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            for (let y = roadLineY; y < canvas.height; y += 40) {
+                const center = grassWidth + roadWidth / 2;
+                ctx.fillRect(center - 2, y, 4, 20);
+            }
+            roadLineY += gameSpeed;
+            if (roadLineY >= 40) roadLineY = 0;
+        }
+
+        // 绘制玩家
+        function drawPlayer() {
+            drawPixelPattern(carPattern, playerCar.x, playerCar.y, '#3b82f6', '#60a5fa');
+        }
+
+        // 生成障碍物
+        function spawnObstacle() {
+            const lane = Math.floor(Math.random() * 3);
+            const type = Math.floor(Math.random() * 3);
+            let obstacle;
+
+            switch(type) {
+                case 0: // 交通锥
+                    obstacle = {
+                        x: lanes[lane],
+                        y: -50,
+                        width: 4 * pixelSize,
+                        height: 4 * pixelSize,
+                        type: 'cone',
+                        pattern: conePattern,
+                        color1: '#ef4444',
+                        color2: '#fca5a5'
+                    };
+                    break;
+                case 1: // 路障
+                    obstacle = {
+                        x: lanes[lane] - 15,
+                        y: -50,
+                        width: 6 * pixelSize,
+                        height: 3 * pixelSize,
+                        type: 'barrier',
+                        pattern: barrierPattern,
+                        color1: '#f97316',
+                        color2: '#fdba74'
+                    };
+                    break;
+                case 2: // 坑洞
+                    obstacle = {
+                        x: lanes[lane] + 10,
+                        y: -50,
+                        width: 3 * pixelSize,
+                        height: 2 * pixelSize,
+                        type: 'pothole',
+                        pattern: potholePattern,
+                        color1: '#4a5568',
+                        color2: '#718096'
+                    };
+                    break;
+            }
+            obstacles.push(obstacle);
+        }
+
+        // 更新障碍物
+        function updateObstacles() {
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.y += gameSpeed;
+                
+                // 超出屏幕，加分移除
+                if (obs.y > canvas.height) {
+                    obstacles.splice(i, 1);
+                    if (gameState === 'playing') {
+                        score += 10;
+                        updateUI();
+                        checkLevelUp();
+                        // 速度缓慢增加
+                        if (gameSpeed < maxSpeed) gameSpeed += 0.0025;
+                    }
+                }
+            }
+
+            // 生成新障碍物
+            if (gameState === 'playing' && Date.now() - lastObstacleTime > obstacleInterval && obstacles.length < maxObstacles) {
+                spawnObstacle();
+                lastObstacleTime = Date.now();
+            }
+        }
+
+        // 绘制障碍物
+        function drawObstacles() {
+            obstacles.forEach(obs => {
+                drawPixelPattern(obs.pattern, obs.x, obs.y, obs.color1, obs.color2);
+            });
+        }
+
+        // AABB碰撞检测
+        function checkCollision(a, b) {
+            return a.x < b.x + b.width &&
+                   a.x + a.width > b.x &&
+                   a.y < b.y + b.height &&
+                   a.y + a.height > b.y;
+        }
+
+        // 碰撞处理
+        function handleCollisions() {
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                if (checkCollision(playerCar, obs)) {
+                    // 掉血
+                    lives--;
+                    updateUI();
+                    obstacles.splice(i, 1);
+                    
+                    // 屏幕震动
+                    canvas.classList.add('shake');
+                    setTimeout(() => canvas.classList.remove('shake'), 200);
+                    
+                    // 游戏结束
+                    if (lives <= 0) {
+                        gameState = 'gameOver';
+                        showOverlay('游戏结束!', `最终分数: ${score}`, '重新开始');
+                    }
+                    break;
+                }
+            }
+        }
+
+        // 玩家移动（切换车道）
+        function movePlayer(direction) {
+            if (gameState !== 'playing') return;
+            
+            if (direction === 'left' && playerCar.targetLane > 0) {
+                playerCar.targetLane--;
+            }
+            if (direction === 'right' && playerCar.targetLane < 2) {
+                playerCar.targetLane++;
+            }
+            
+            // 平滑移动到目标车道
+            const targetX = lanes[playerCar.targetLane];
+            const moveSpeed = Math.min(playerCar.speed + level * 0.5, playerCar.maxSpeed);
+            if (Math.abs(playerCar.x - targetX) > 1) {
+                playerCar.x += (targetX - playerCar.x) * 0.2 * moveSpeed;
+            } else {
+                playerCar.x = targetX;
+            }
+        }
+
+        // 检查升级
+        function checkLevelUp() {
+            const requiredScore = level * 150;
+            if (score >= requiredScore) {
+                level++;
+                gameSpeed = Math.min(gameSpeed + 0.3, maxSpeed);
+                obstacleInterval = Math.max(obstacleInterval - 150, minObstacleInterval);
+                maxObstacles = 6 + level;
+                playerCar.speed = Math.min(playerCar.speed + 0.3, playerCar.maxSpeed);
+                
+                gameState = 'levelUp';
+                showOverlay(`LEVEL ${level}!`, '', '');
+                setTimeout(() => {
+                    gameState = 'playing';
+                    hideOverlay();
+                }, 2000);
+                updateUI();
+            }
+        }
+
+        // 更新UI
+        function updateUI() {
+            scoreEl.textContent = score;
+            levelEl.textContent = level;
+            livesEl.textContent = '生命: ' + '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+        }
+
+        // 显示浮层
+        function showOverlay(title, subtitle, btnText) {
+            gameOverlay.innerHTML = `
+                <h1 class="pixel-font text-3xl md:text-4xl text-blue-400 mb-6">${title}</h1>
+                ${subtitle ? `<p class="text-lg mb-6">${subtitle}</p>` : ''}
+                ${btnText ? `<button id="restartBtn" class="pixel-font bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded text-lg">${btnText}</button>` : ''}
+            `;
+            gameOverlay.classList.remove('hidden');
+            
+            document.getElementById('restartBtn')?.addEventListener('click', resetGame);
+        }
+
+        // 隐藏浮层
+        function hideOverlay() {
+            gameOverlay.classList.add('hidden');
+        }
+
+        // 重置游戏
+        function resetGame() {
+            score = 0;
+            level = 1;
+            lives = 3;
+            gameSpeed = 1.5;
+            obstacleInterval = 2500;
+            maxObstacles = 7;
+            playerCar.targetLane = 1;
+            playerCar.x = lanes[1];
+            obstacles = [];
+            gameState = 'playing';
+            updateUI();
+            hideOverlay();
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawRoad();
+            
+            if (gameState === 'playing') {
+                updateObstacles();
+                handleCollisions();
+            }
+            
+            drawObstacles();
+            drawPlayer();
+            movePlayer(); // 平滑移动
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 事件监听
+        startBtn.addEventListener('click', () => {
+            gameState = 'playing';
+            hideOverlay();
+        });
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') movePlayer('left');
+            if (e.key === 'ArrowRight') movePlayer('right');
+        });
+
+        // 触摸控制
+        leftBtn.addEventListener('touchstart', () => movePlayer('left'));
+        rightBtn.addEventListener('touchstart', () => movePlayer('right'));
+
+        // 初始化
+        resizeCanvas();
+        updateUI();
+        gameLoop();
+    </script>
+</body>
+</html>

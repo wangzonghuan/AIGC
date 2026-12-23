@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人生回顾时光轴 | 可微信分享协作</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f8fa;
+            color: #333;
+            line-height: 1.6;
+            padding-bottom: 60px;
+            min-height: 100vh;
+        }
+
+        /* 顶部标题栏 */
+        .header {
+            background: linear-gradient(135deg, #7a7ff7 0%, #635fe2 100%);
+            color: white;
+            padding: 28px 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(122, 127, 247, 0.25);
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .header p {
+            font-size: 15px;
+            opacity: 0.92;
+            font-weight: 400;
+        }
+
+        /* 按钮组 */
+        .header-btns {
+            margin-top: 18px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .header-btn {
+            padding: 9px 16px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #635fe2;
+            border: none;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        /* 分享提示 */
+        .share-tip {
+            background: #fff9e6;
+            color: #e69138;
+            font-size: 14px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            text-align: center;
+            margin: 16px 20px 0;
+            box-shadow: 0 2px 8px rgba(230, 145, 56, 0.1);
+            font-weight: 500;
+            display: none;
+        }
+
+        /* 生日选择面板 */
+        .birth-panel {
+            max-width: 520px;
+            margin: 40px auto;
+            padding: 36px 30px;
+            background: white;
+            border-radius: 22px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+            text-align: center;
+        }
+
+        .birth-panel h2 {
+            margin-bottom: 24px;
+            color: #333;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .birth-select {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 16px;
+            border: 1px solid #eaeaea;
+            border-radius: 14px;
+            margin-bottom: 24px;
+            outline: none;
+            transition: border 0.2s;
+            background: #f9f9f9;
+        }
+
+        .birth-select:focus {
+            border-color: #7a7ff7;
+            background: white;
+        }
+
+        /* 主按钮 */
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #7a7ff7, #635fe2);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 14px rgba(122, 127, 247, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(122, 127, 247, 0.4);
+        }
+
+        /* 时光轴容器 */
+        .timeline-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px 20px;
+            display: none;
+        }
+
+        /* 人生信息卡片 */
+        .life-info {
+            background: white;
+            padding: 22px;
+            border-radius: 18px;
+            margin-bottom: 32px;
+            text-align: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .life-info h2 {
+            font-size: 18px;
+            color: #444;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .life-info .age {
+            font-size: 15px;
+            color: #888;
+        }
+
+        /* 时光轴主线 */
+        .timeline {
+            position: relative;
+            padding-left: 36px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 8px;
+            width: 4px;
+            height: 100%;
+            background: #eaeaea;
+            border-radius: 4px;
+        }
+
+        /* 年份节点 */
+        .year-item {
+            position: relative;
+            margin-bottom: 36px;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed #f0f0f0;
+            transition: all 0.25s ease;
+        }
+
+        .year-item:hover {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 16px;
+            margin-left: -16px;
+            margin-right: -16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        }
+
+        .year-item:last-child {
+            border-bottom: none;
+        }
+
+        .year-dot {
+            position: absolute;
+            left: -24px;
+            top: 6px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7a7ff7, #635fe2);
+            box-shadow: 0 0 0 4px rgba(122, 127, 247, 0.15);
+        }
+
+        .year-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #635fe2;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+        }
+
+        .year-age {
+            font-size: 14px;
+            color: #999;
+            font-weight: 500;
+            background: #f1f1f5;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* 添加事件按钮 */
+        .add-year-event {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #4da6ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(77, 166, 255, 0.3);
+        }
+
+        .year-item:hover .add-year-event {
+            display: flex;
+        }
+
+        .add-year-event:hover {
+            transform: translateY(-50%) scale(1.1);
+            background: #3b9aff;
+        }
+
+        /* 事件卡片 */
+        .event-card {
+            background: white;
+            padding: 18px;
+            border-radius: 16px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 12px;
+            position: relative;
+            cursor: grab;
+            user-select: none;
+            transition: all 0.2s ease;
+            border: 1px solid #f0f0f5;
+        }
+
+        .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .event-card:active {
+            cursor: grabbing;
+        }
+
+        .event-card.dragging {
+            opacity: 0.6;
+            transform: scale(1.02);
+        }
+
+        .event-text {
+            font-size: 15px;
+            color: #333;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+
+        .event-time {
+            font-size: 12px;
+            color: #bbb;
+        }
+
+        /* 操作按钮组 */
+        .for-export-hide {
+            position: absolute;
+            right: 14px;
+            top: 14px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .edit-btn,
+        .delete-btn {
+            background: rgba(0, 0, 0, 0.03);
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .edit-btn {
+            color: #4da6ff;
+        }
+
+        .delete-btn {
+            color: #ff6b6b;
+        }
+
+        .edit-btn:hover {
+            background: rgba(77, 166, 255, 0.1);
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        /* 空状态 */
+        .empty {
+            text-align: center;
+            padding: 30px 20px;
+            color: #bbb;
+            font-size: 15px;
+            background: #f9f9fc;
+            border-radius: 16px;
+        }
+
+        /* 弹窗 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 460px;
+            padding: 32px;
+            border-radius: 22px;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .modal-close {
+            position: absolute;
+            right: 18px;
+            top: 18px;
+            font-size: 20px;
+            cursor: pointer;
+            color: #999;
+            background: none;
+            border: none;
+            transition: 0.2s;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #444;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #eaeaea;
+            border-radius: 14px;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.2s;
+            background: #f9f9f9;
+        }
+
+        .form-control:focus {
+            border-color: #7a7ff7;
+            background: white;
+        }
+
+        /* 工具 */
+        #fileInput {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>人生回顾时光轴</h1>
+        <p>记录岁月痕迹，分享你的人生故事</p>
+        <div class="header-btns">
+            <button class="header-btn" id="exportBtn">导出图片</button>
+            <button class="header-btn" id="exportJsonBtn">导出JSON</button>
+            <button class="header-btn" id="importJsonBtn">导入JSON</button>
+            <button class="header-btn" id="shareBtn">微信分享</button>
+        </div>
+    </div>
+
+    <div class="share-tip" id="shareTip">
+        复制链接发给微信好友 → 对方打开即可帮你填写 → 完成后导出JSON发回给你
+    </div>
+
+    <div class="birth-panel" id="birthPanel">
+        <h2>请选择你的出生年份</h2>
+        <select class="birth-select" id="birthSelect"></select>
+        <button class="btn" id="startBtn">开始回顾人生</button>
+    </div>
+
+    <div class="timeline-container" id="timelineContainer">
+        <div class="life-info">
+            <h2>我的人生时光轴</h2>
+            <div class="age" id="lifeInfoText">已度过 0 年</div>
+        </div>
+        <div class="timeline" id="timeline"></div>
+    </div>
+
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeModal">✕</button>
+            <h3 id="modalTitle">添加人生事件</h3>
+            <div class="form-group">
+                <label>发生年份</label>
+                <input type="number" class="form-control" id="eventYear" readonly>
+            </div>
+            <div class="form-group">
+                <label>事件描述</label>
+                <textarea class="form-control" id="eventDesc" rows="3" placeholder="描述这一年发生的重要事情"></textarea>
+            </div>
+            <button class="btn" id="saveEventBtn">保存事件</button>
+            <input type="hidden" id="editEventId">
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" accept=".json">
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <script>
+        let birthYear = null;
+        const currentYear = new Date().getFullYear();
+        let events = [];
+        let currentEditYear = null;
+
+        const birthPanel = document.getElementById('birthPanel');
+        const timelineContainer = document.getElementById('timelineContainer');
+        const birthSelect = document.getElementById('birthSelect');
+        const startBtn = document.getElementById('startBtn');
+        const timeline = document.getElementById('timeline');
+        const lifeInfoText = document.getElementById('lifeInfoText');
+        const eventModal = document.getElementById('eventModal');
+        const closeModal = document.getElementById('closeModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const eventYear = document.getElementById('eventYear');
+        const eventDesc = document.getElementById('eventDesc');
+        const saveEventBtn = document.getElementById('saveEventBtn');
+        const editEventId = document.getElementById('editEventId');
+        const exportBtn = document.getElementById('exportBtn');
+        const exportJsonBtn = document.getElementById('exportJsonBtn');
+        const importJsonBtn = document.getElementById('importJsonBtn');
+        const shareBtn = document.getElementById('shareBtn');
+        const fileInput = document.getElementById('fileInput');
+        const shareTip = document.getElementById('shareTip');
+
+        // 初始化年份下拉
+        function initYearSelect() {
+            birthSelect.innerHTML = '';
+            const defaultYear = currentYear - 20;
+            for (let y = currentYear; y >= 1900; y--) {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y + ' 年';
+                if (y === defaultYear) opt.selected = true;
+                birthSelect.appendChild(opt);
+            }
+        }
+        initYearSelect();
+
+        // URL参数读取（微信分享核心）
+        function loadFromUrl() {
+            const params = new URLSearchParams(location.search);
+            const b = params.get('birth');
+            const e = params.get('events');
+            if (b) birthYear = parseInt(b);
+            if (e) {
+                try {
+                    const raw = JSON.parse(decodeURIComponent(e));
+                    events = [];
+                    Object.keys(raw).forEach(y => {
+                        raw[y].forEach(item => {
+                            events.push({
+                                id: Date.now() + Math.random(),
+                                year: parseInt(y),
+                                desc: item.desc,
+                                createTime: item.createTime || new Date().toISOString()
+                            });
+                        });
+                    });
+                } catch (err) {}
+            }
+            if (birthYear) {
+                birthPanel.style.display = 'none';
+                timelineContainer.style.display = 'block';
+                shareTip.style.display = 'block';
+                renderLifeInfo();
+                renderTimeline();
+            }
+        }
+        loadFromUrl();
+
+        startBtn.addEventListener('click', () => {
+            birthYear = parseInt(birthSelect.value);
+            birthPanel.style.display = 'none';
+            timelineContainer.style.display = 'block';
+            shareTip.style.display = 'block';
+            renderLifeInfo();
+            renderTimeline();
+        });
+
+        function renderLifeInfo() {
+            const age = currentYear - birthYear;
+            lifeInfoText.textContent = `已度过 ${age} 年`;
+        }
+
+        function renderTimeline() {
+            timeline.innerHTML = '';
+            const start = birthYear;
+            const end = currentYear;
+            for (let year = start; year <= end; year++) {
+                const age = year - birthYear;
+                const yearEvents = events.filter(e => e.year === year);
+                const yearItem = document.createElement('div');
+                yearItem.className = 'year-item';
+                yearItem.dataset.year = year;
+                yearItem.innerHTML = `
+                    <div class="year-dot"></div>
+                    <div class="year-title">
+                        ${year} 年
+                        <span class="year-age">${age} 岁</span>
+                        <button class="add-year-event" data-year="${year}">+</button>
+                    </div>
+                `;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'event-wrapper';
+                if (yearEvents.length) {
+                    yearEvents.forEach(ev => {
+                        const card = document.createElement('div');
+                        card.className = 'event-card';
+                        card.draggable = true;
+                        card.dataset.id = ev.id;
+                        card.innerHTML = `
+                            <div class="event-text">${ev.desc}</div>
+                            <div class="event-time">记录于 ${new Date(ev.createTime).toLocaleDateString()}</div>
+                            <div class="for-export-hide">
+                                <button class="edit-btn" data-id="${ev.id}">编辑</button>
+                                <button class="delete-btn" data-id="${ev.id}">删除</button>
+                            </div>
+                        `;
+                        wrapper.appendChild(card);
+                    });
+                } else {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    empty.textContent = '这一年暂无记录';
+                    wrapper.appendChild(empty);
+                }
+                yearItem.appendChild(wrapper);
+                timeline.appendChild(yearItem);
+            }
+
+            document.querySelectorAll('.add-year-event').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentEditYear = parseInt(btn.dataset.year);
+                    modalTitle.textContent = '添加人生事件';
+                    eventYear.value = currentEditYear;
+                    eventDesc.value = '';
+                    editEventId.value = '';
+                    eventModal.classList.add('active');
+                });
+            });
+
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const ev = events.find(x => x.id == btn.dataset.id);
+                    if (!ev) return;
+                    modalTitle.textContent = '编辑人生事件';
+                    eventYear.value = ev.year;
+                    eventDesc.value = ev.desc;
+                    editEventId.value = ev.id;
+                    currentEditYear = ev.year;
+                    eventModal.classList.add('active');
+                });
+            });
+
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    events = events.filter(x => x.id != btn.dataset.id);
+                    renderTimeline();
+                });
+            });
+
+            initDragSort();
+        }
+
+        function initDragSort() {
+            const cards = document.querySelectorAll('.event-card');
+            let dragged = null;
+            cards.forEach(card => {
+                card.addEventListener('dragstart', e => {
+                    dragged = card;
+                    card.classList.add('dragging');
+                });
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('dragging');
+                    const wrapper = card.closest('.event-wrapper');
+                    const year = parseInt(wrapper.closest('.year-item').dataset.year);
+                    const order = Array.from(wrapper.querySelectorAll('.event-card')).map(c => c.dataset.id);
+                    const yearEvents = events.filter(e => e.year === year);
+                    const other = events.filter(e => e.year !== year);
+                    const sorted = order.map(id => yearEvents.find(e => e.id == id)).filter(Boolean);
+                    events = [...other, ...sorted];
+                });
+                card.addEventListener('dragover', e => e.preventDefault());
+                card.addEventListener('drop', e => {
+                    e.preventDefault();
+                    if (!dragged || dragged === card) return;
+                    const wrapper = card.parentElement;
+                    wrapper.insertBefore(dragged, wrapper.children[Array.from(wrapper.children).indexOf(dragged) < Array.from(wrapper.children).indexOf(card) ? card.nextSibling : card]);
+                });
+            });
+        }
+
+        closeModal.addEventListener('click', () => eventModal.classList.remove('active'));
+        eventModal.addEventListener('click', e => {
+            if (e.target === eventModal) eventModal.classList.remove('active');
+        });
+
+        saveEventBtn.addEventListener('click', () => {
+            const year = currentEditYear;
+            const desc = eventDesc.value.trim();
+            const id = editEventId.value;
+            if (!year || !desc) return alert('请填写完整信息');
+            if (year < birthYear || year > currentYear) return alert('年份超出范围');
+            if (id) {
+                const idx = events.findIndex(e => e.id == id);
+                if (idx >= 0) events[idx].desc = desc;
+            } else {
+                events.push({ id: Date.now(), year, desc, createTime: new Date().toISOString() });
+            }
+            eventModal.classList.remove('active');
+            renderTimeline();
+        });
+
+        // 导出图片
+        exportBtn.addEventListener('click', async () => {
+            try {
+                exportBtn.textContent = '生成中...';
+                document.querySelectorAll('.for-export-hide').forEach(el => el.style.display = 'none');
+                const canvas = await html2canvas(timelineContainer, { useCORS: true, scale: 2, logging: false });
+                const a = document.createElement('a');
+                a.download = `人生时光轴_${Date.now()}.png`;
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+                exportBtn.textContent = '导出成功';
+            } catch (e) {
+                exportBtn.textContent = '导出失败';
+            } finally {
+                document.querySelectorAll('.for-export-hide').forEach(el => el.style.display = 'flex');
+                setTimeout(() => exportBtn.textContent = '导出图片', 1000);
+            }
+        });
+
+        // 导出JSON
+        exportJsonBtn.addEventListener('click', () => {
+            const groups = {};
+            events.forEach(e => {
+                if (!groups[e.year]) groups[e.year] = [];
+                groups[e.year].push({ desc: e.desc, createTime: e.createTime });
+            });
+            const data = { birthYear, years: groups };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `人生时光轴数据_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            exportJsonBtn.textContent = '导出成功';
+            setTimeout(() => exportJsonBtn.textContent = '导出JSON', 1000);
+        });
+
+        // 导入JSON
+        importJsonBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', e => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                try {
+                    const d = JSON.parse(ev.target.result);
+                    if (!d.birthYear || !d.years) return alert('格式错误');
+                    if (confirm('导入将覆盖现有数据，确定继续吗？')) {
+                        birthYear = d.birthYear;
+                        events = [];
+                        Object.keys(d.years).forEach(y => {
+                            d.years[y].forEach(item => {
+                                events.push({
+                                    id: Date.now() + Math.random(),
+                                    year: parseInt(y),
+                                    desc: item.desc,
+                                    createTime: item.createTime || new Date().toISOString()
+                                });
+                            });
+                        });
+                        birthPanel.style.display = 'none';
+                        timelineContainer.style.display = 'block';
+                        shareTip.style.display = 'block';
+                        renderLifeInfo();
+                        renderTimeline();
+                    }
+                } catch (err) {
+                    alert('解析失败');
+                }
+            };
+            r.readAsText(f);
+            fileInput.value = '';
+        });
+
+        // 微信分享
+        shareBtn.addEventListener('click', () => {
+            const groups = {};
+            events.forEach(e => {
+                if (!groups[e.year]) groups[e.year] = [];
+                groups[e.year].push({ desc: e.desc, createTime: e.createTime });
+            });
+            const dataStr = encodeURIComponent(JSON.stringify(groups));
+            const shareUrl = `${location.origin}${location.pathname}?birth=${birthYear}&events=${dataStr}`;
+            prompt('复制下面链接发给微信好友：', shareUrl);
+        });
+    </script>
+</body>
+</html>

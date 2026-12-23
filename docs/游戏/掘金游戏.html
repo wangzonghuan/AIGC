@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童迷宫挖掘游戏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.min.js"></script>
+</head>
+<body class="bg-[#0f0f1f] flex flex-col items-center justify-center min-h-screen m-0 text-white font-sans">
+    <div class="text-center mb-4">
+        <h1 class="text-2xl font-bold mb-2">迷宫挖掘大冒险</h1>
+        <div class="text-lg">
+            关卡: <span id="level" class="font-bold">1</span> |
+            得分: <span id="score" class="font-bold">0</span> |
+            剩余收集品: <span id="collectibles" class="font-bold">0</span>
+        </div>
+    </div>
+    <canvas id="gameCanvas" class="border-2 border-[#4a4a8a] rounded bg-[#0f0f1f]"></canvas>
+    <div id="gameMessage" class="mt-4 text-xl font-bold text-center min-h-8"></div>
+    <button id="restartBtn" class="mt-4 px-5 py-2 bg-[#ffd700] text-[#0f0f1f] border-none rounded text-base font-bold cursor-pointer hidden">重新开始游戏</button>
+
+    <script>
+        // 游戏基础配置
+        const TILE_SIZE = 32;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameMessage = document.getElementById('gameMessage');
+        const restartBtn = document.getElementById('restartBtn');
+        
+        // 游戏状态
+        let currentLevel = 1;
+        let totalScore = 0;
+        let gameOver = false;
+        let gameWon = false;
+        let player = { x: 0, y: 0, targetX: 0, targetY: 0, speed: 0.15 };
+        let enemies = [];
+        let map = [];
+        let collectiblesRemaining = 0;
+        let enemyMoveCooldown = 0;
+        let lastMoveTime = 0;
+        
+        // 音效实例
+        const sounds = {
+            star: new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { release: 0.1 } }).toDestination(),
+            diamond: new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { release: 0.2 } }).toDestination(),
+            dig: new Tone.Synth({ oscillator: { type: 'square' }, envelope: { release: 0.1 } }).toDestination(),
+            win: new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { release: 0.5 } }).toDestination(),
+            lose: new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { release: 0.5 } }).toDestination()
+        };
+
+        // 5个关卡地图数据
+        const gameLevels = [
+            // 第1关 (15x9)
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,3,2,5,2,2,2,2,2,2,2,6,2,2,1],
+                    [1,2,1,1,1,1,1,2,1,1,1,1,1,2,1],
+                    [1,2,2,2,2,2,2,4,2,2,2,2,2,5,1],
+                    [1,1,1,1,1,1,1,2,1,1,1,1,1,1,1],
+                    [1,5,2,2,2,2,2,2,2,2,2,2,2,6,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,2,1],
+                    [1,2,2,6,2,2,2,2,2,2,2,5,2,2,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                enemySpeed: 45
+            },
+            // 第2关 (19x9)
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,3,2,2,5,2,2,2,2,2,2,2,2,6,2,2,2,4,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1],
+                    [1,2,2,2,2,2,5,2,2,6,2,2,5,2,2,2,2,2,1],
+                    [1,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1],
+                    [1,2,2,2,2,2,2,2,4,2,2,2,2,2,2,2,2,4,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1],
+                    [1,6,2,2,2,5,2,2,2,2,2,2,2,6,2,2,2,2,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                enemySpeed: 40
+            },
+            // 第3关 (21x9)
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,3,2,2,5,2,2,4,2,2,2,1,2,2,2,6,2,2,4,2,1],
+                    [1,2,1,1,1,2,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1],
+                    [1,2,2,2,2,2,2,2,2,5,2,2,2,2,6,2,2,2,2,2,1],
+                    [1,1,1,1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1,1,1],
+                    [1,2,2,6,2,2,2,2,2,2,2,4,2,2,2,5,2,2,2,2,1],
+                    [1,2,1,1,1,2,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1],
+                    [1,5,2,2,2,2,4,2,2,2,2,1,2,2,2,2,2,6,2,2,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                enemySpeed: Math.max(15, 35 - 2 * 2)
+            },
+            // 第4关 (23x9)
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,3,2,2,2,5,2,2,4,2,2,2,6,2,2,2,4,2,2,5,2,2,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+                    [1,1,1,2,1,1,1,5,1,1,1,4,1,1,1,6,1,1,1,2,1,1,1],
+                    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,6,2,2,4,2,2,2,5,2,2,2,2,2,4,2,2,2,6,2,2,2,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                enemySpeed: Math.max(15, 35 - 3 * 2)
+            },
+            // 第5关 (25x9)
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,3,2,2,2,2,5,2,2,4,2,2,2,6,2,2,2,4,2,2,2,5,2,2,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+                    [1,1,1,1,1,2,1,1,5,1,1,4,1,1,6,1,1,2,1,1,1,1,1,1,1],
+                    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+                    [1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,6,2,2,2,4,2,2,2,5,2,2,2,2,2,4,2,2,2,6,2,2,2,2,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                enemySpeed: Math.max(15, 35 - 4 * 2)
+            }
+        ];
+
+        // 初始化关卡
+        function initLevel(levelNum) {
+            const levelData = gameLevels[levelNum - 1];
+            map = JSON.parse(JSON.stringify(levelData.map));
+            enemyMoveCooldown = levelData.enemySpeed;
+            enemies = [];
+            collectiblesRemaining = 0;
+
+            // 遍历地图初始化玩家、敌人和收集品
+            for (let y = 0; y < map.length; y++) {
+                for (let x = 0; x < map[y].length; x++) {
+                    const tile = map[y][x];
+                    if (tile === 3) {
+                        player.x = player.targetX = x;
+                        player.y = player.targetY = y;
+                        map[y][x] = 0;
+                    } else if (tile === 4) {
+                        enemies.push({ x, y, targetX: x, targetY: y, speed: 0.15 });
+                        map[y][x] = 0;
+                    } else if (tile === 5 || tile === 6) {
+                        collectiblesRemaining++;
+                    }
+                }
+            }
+
+            gameOver = false;
+            gameWon = false;
+            gameMessage.textContent = '';
+            restartBtn.style.display = 'none';
+            updateUI();
+            resizeCanvas();
+        }
+
+        // 画布自适应
+        function resizeCanvas() {
+            canvas.width = map[0].length * TILE_SIZE;
+            canvas.height = map.length * TILE_SIZE;
+        }
+
+        // 播放音效
+        async function playSound(type) {
+            await Tone.start();
+            const now = Tone.now();
+            switch (type) {
+                case 'star':
+                    sounds.star.triggerAttackRelease('C5', '8n', now);
+                    break;
+                case 'diamond':
+                    sounds.diamond.triggerAttackRelease('E5', '8n', now);
+                    sounds.diamond.triggerAttackRelease('G5', '8n', now + 0.1);
+                    break;
+                case 'dig':
+                    sounds.dig.triggerAttackRelease('C3', '16n', now);
+                    break;
+                case 'win':
+                    sounds.win.triggerAttackRelease('C5', '4n', now);
+                    sounds.win.triggerAttackRelease('E5', '4n', now + 0.2);
+                    sounds.win.triggerAttackRelease('G5', '4n', now + 0.4);
+                    break;
+                case 'lose':
+                    sounds.lose.triggerAttackRelease('C3', '4n', now);
+                    sounds.lose.triggerAttackRelease('G2', '4n', now + 0.2);
+                    break;
+            }
+        }
+
+        // 移动玩家
+        function movePlayer(dx, dy) {
+            if (gameOver || gameWon) return;
+            const newX = player.targetX + dx;
+            const newY = player.targetY + dy;
+            
+            // 碰撞检测
+            if (map[newY] && map[newY][newX] !== undefined && map[newY][newX] !== 1) {
+                // 挖掘砖块
+                if (map[newY][newX] === 2) {
+                    map[newY][newX] = 0;
+                    playSound('dig');
+                }
+                player.targetX = newX;
+                player.targetY = newY;
+                checkCollectible();
+            }
+        }
+
+        // 检查收集品
+        function checkCollectible() {
+            const tile = map[Math.round(player.y)][Math.round(player.x)];
+            if (tile === 5 || tile === 6) {
+                if (tile === 5) {
+                    totalScore += 10;
+                    playSound('star');
+                } else {
+                    totalScore += 50;
+                    playSound('diamond');
+                }
+                map[Math.round(player.y)][Math.round(player.x)] = 0;
+                collectiblesRemaining--;
+                updateUI();
+                checkLevelComplete();
+            }
+        }
+
+        // 检查关卡完成
+        function checkLevelComplete() {
+            if (collectiblesRemaining <= 0) {
+                gameWon = true;
+                playSound('win');
+                if (currentLevel === 5) {
+                    gameMessage.textContent = '🎉 恭喜通关全部关卡！';
+                    restartBtn.style.display = 'inline-block';
+                } else {
+                    gameMessage.textContent = '✅ 关卡完成！准备下一关...';
+                    setTimeout(() => {
+                        currentLevel++;
+                        initLevel(currentLevel);
+                    }, 1500);
+                }
+            }
+        }
+
+        // 敌人自动移动
+        function moveEnemies() {
+            if (gameOver || gameWon) return;
+            const now = Date.now();
+            if (now - lastMoveTime < enemyMoveCooldown) return;
+            lastMoveTime = now;
+
+            enemies.forEach(enemy => {
+                const directions = [
+                    { dx: -1, dy: 0 }, { dx: 1, dy: 0 },
+                    { dx: 0, dy: -1 }, { dx: 0, dy: 1 }
+                ];
+                const validDirs = directions.filter(dir => {
+                    const newX = enemy.x + dir.dx;
+                    const newY = enemy.y + dir.dy;
+                    return map[newY] && map[newY][newX] !== undefined && map[newY][newX] !== 1;
+                });
+
+                if (validDirs.length > 0) {
+                    const chosen = validDirs[Math.floor(Math.random() * validDirs.length)];
+                    enemy.targetX = enemy.x + chosen.dx;
+                    enemy.targetY = enemy.y + chosen.dy;
+                }
+            });
+        }
+
+        // 平滑移动插值
+        function smoothMove(obj) {
+            obj.x += (obj.targetX - obj.x) * obj.speed;
+            obj.y += (obj.targetY - obj.y) * obj.speed;
+        }
+
+        // 碰撞检测
+        function checkCollisions() {
+            if (gameOver || gameWon) return;
+            enemies.forEach(enemy => {
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < 0.8) {
+                    gameOver = true;
+                    playSound('lose');
+                    gameMessage.textContent = '💥 碰到敌人了，游戏结束！';
+                    restartBtn.style.display = 'inline-block';
+                }
+            });
+        }
+
+        // 绘制游戏元素
+        function drawGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制地图
+            for (let y = 0; y < map.length; y++) {
+                for (let x = 0; x < map[y].length; x++) {
+                    const tile = map[y][x];
+                    ctx.beginPath();
+                    switch (tile) {
+                        case 1:
+                            ctx.fillStyle = '#4a4a8a';
+                            ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                            break;
+                        case 2:
+                            ctx.fillStyle = '#d2691e';
+                            ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                            break;
+                        case 5:
+                            ctx.fillStyle = '#ffeb3b';
+                            drawStar(ctx, x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE/3, TILE_SIZE/6, 5);
+                            break;
+                        case 6:
+                            ctx.fillStyle = '#00bfff';
+                            drawDiamond(ctx, x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE/2.5);
+                            break;
+                    }
+                }
+            }
+
+            // 绘制敌人
+            enemies.forEach(enemy => {
+                smoothMove(enemy);
+                ctx.fillStyle = '#32cd32';
+                ctx.beginPath();
+                ctx.arc(enemy.x * TILE_SIZE + TILE_SIZE/2, enemy.y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE/2.5, 0, Math.PI * 2);
+                ctx.fill();
+                // 眼睛
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(enemy.x * TILE_SIZE + TILE_SIZE/2 - 6, enemy.y * TILE_SIZE + TILE_SIZE/2 - 4, 3, 0, Math.PI * 2);
+                ctx.arc(enemy.x * TILE_SIZE + TILE_SIZE/2 + 6, enemy.y * TILE_SIZE + TILE_SIZE/2 - 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(enemy.x * TILE_SIZE + TILE_SIZE/2 - 6, enemy.y * TILE_SIZE + TILE_SIZE/2 - 4, 1.5, 0, Math.PI * 2);
+                ctx.arc(enemy.x * TILE_SIZE + TILE_SIZE/2 + 6, enemy.y * TILE_SIZE + TILE_SIZE/2 - 4, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 绘制玩家
+            smoothMove(player);
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(player.x * TILE_SIZE + TILE_SIZE/2, player.y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE/2.5, 0, Math.PI * 2);
+            ctx.fill();
+            // 眼睛
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(player.x * TILE_SIZE + TILE_SIZE/2 - 6, player.y * TILE_SIZE + TILE_SIZE/2 - 4, 3, 0, Math.PI * 2);
+            ctx.arc(player.x * TILE_SIZE + TILE_SIZE/2 + 6, player.y * TILE_SIZE + TILE_SIZE/2 - 4, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(player.x * TILE_SIZE + TILE_SIZE/2 - 6, player.y * TILE_SIZE + TILE_SIZE/2 - 4, 1.5, 0, Math.PI * 2);
+            ctx.arc(player.x * TILE_SIZE + TILE_SIZE/2 + 6, player.y * TILE_SIZE + TILE_SIZE/2 - 4, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 绘制五角星
+        function drawStar(ctx, cx, cy, outerR, innerR, points) {
+            ctx.beginPath();
+            for (let i = 0; i < 2 * points; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const angle = (i * Math.PI) / points - Math.PI / 2;
+                const x = cx + r * Math.cos(angle);
+                const y = cy + r * Math.sin(angle);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 绘制钻石
+        function drawDiamond(ctx, cx, cy, size) {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - size);
+            ctx.lineTo(cx + size, cy);
+            ctx.lineTo(cx, cy + size);
+            ctx.lineTo(cx - size, cy);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 更新UI
+        function updateUI() {
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('score').textContent = totalScore;
+            document.getElementById('collectibles').textContent = collectiblesRemaining;
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            moveEnemies();
+            checkCollisions();
+            drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 键盘控制
+        document.addEventListener('keydown', e => {
+            switch(e.key) {
+                case 'ArrowUp': case 'w': case 'W': movePlayer(0, -1); break;
+                case 'ArrowDown': case 's': case 'S': movePlayer(0, 1); break;
+                case 'ArrowLeft': case 'a': case 'A': movePlayer(-1, 0); break;
+                case 'ArrowRight': case 'd': case 'D': movePlayer(1, 0); break;
+            }
+        });
+
+        // 重新开始游戏
+        restartBtn.addEventListener('click', () => {
+            currentLevel = 1;
+            totalScore = 0;
+            initLevel(currentLevel);
+        });
+
+        // 启动游戏
+        initLevel(currentLevel);
+        gameLoop();
+    </script>
+</body>
+</html>

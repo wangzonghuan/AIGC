@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穷爸爸富爸爸 - 财务自由之路</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', serif;
+            background: linear-gradient(135deg, #1a1c2e 0%, #2d1f3d 50%, #1a2332 100%);
+            min-height: 100vh; color: #fff; overflow-x: hidden;
+        }
+        header {
+            text-align: center; padding: 50px 20px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #f4d03f, #c9a227, #f4d03f);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle { color: #a0aec0; font-size: 1.2rem; }
+        
+        /* 新增导出按钮样式 */
+        .export-btn {
+            display: block;
+            width: 200px;
+            height: 50px;
+            line-height: 50px;
+            text-align: center;
+            background: linear-gradient(90deg, #f4d03f, #c9a227);
+            color: #1a1c2e;
+            font-weight: bold;
+            border-radius: 25px;
+            margin: 0 auto 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(244,208,63,0.3);
+            text-decoration: none;
+        }
+        .export-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(244,208,63,0.4);
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+        
+        .section {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 35px; margin-bottom: 30px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        h2 {
+            font-size: 1.8rem; color: #f4d03f;
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 25px; padding-bottom: 15px;
+            border-bottom: 2px solid rgba(244,208,63,0.3);
+        }
+        
+        .book-info {
+            display: flex; gap: 30px; flex-wrap: wrap;
+        }
+        
+        .book-cover {
+            flex-shrink: 0;
+        }
+        
+        .book-cover img {
+            width: 200px; height: 280px; object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(244,208,63,0.2);
+        }
+        
+        .book-details {
+            flex: 1; min-width: 300px;
+        }
+        
+        .detail-row {
+            display: flex; gap: 20px; margin-bottom: 15px;
+        }
+        
+        .detail-label { color: #6b7280; font-weight: bold; min-width: 80px; }
+        .detail-value { color: #a0aec0; }
+        
+        .compare-section {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .dad-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 30px;
+            border-top: 4px solid;
+        }
+        
+        .dad-card.poor { border-color: #6b7280; }
+        .dad-card.rich { border-color: #f4d03f; }
+        
+        .dad-icon { font-size: 4rem; text-align: center; margin-bottom: 15px; }
+        .dad-title { text-align: center; font-size: 1.5rem; margin-bottom: 15px; }
+        .dad-card.poor .dad-title { color: #6b7280; }
+        .dad-card.rich .dad-title { color: #f4d03f; }
+        
+        .dad-list { list-style: none; }
+        
+        .dad-item {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; gap: 10px;
+        }
+        
+        .dad-item:last-child { border-bottom: none; }
+        .dad-item-icon { font-size: 1.2rem; }
+        .dad-item-text { color: #a0aec0; }
+        
+        .concept-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+            gap: 20px;
+        }
+        
+        .concept-card {
+            background: rgba(244,208,63,0.1); border-radius: 15px;
+            padding: 25px;
+            border-left: 4px solid #f4d03f;
+        }
+        
+        .concept-icon { font-size: 2.5rem; margin-bottom: 15px; }
+        .concept-title { color: #f4d03f; font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; }
+        .concept-desc { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+        
+        .cashflow-section {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 30px;
+        }
+        
+        .cashflow-title { color: #4ecdc4; font-size: 1.3rem; font-weight: bold; margin-bottom: 20px; }
+        
+        .cashflow-diagram {
+            display: flex; justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .cashflow-box {
+            background: rgba(78,205,196,0.1); border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .cashflow-box.income { border-left: 4px solid #4ecdc4; }
+        .cashflow-box.expense { border-left: 4px solid #ff6b6b; }
+        .cashflow-box.asset { border-left: 4px solid #7c3aed; }
+        .cashflow-box.liability { border-left: 4px solid #f4d03f; }
+        
+        .cashflow-label { color: #6b7280; font-size: 0.9rem; margin-bottom: 8px; }
+        .cashflow-value { font-size: 1.5rem; font-weight: bold; }
+        .cashflow-box.income .cashflow-value { color: #4ecdc4; }
+        .cashflow-box.expense .cashflow-value { color: #ff6b6b; }
+        .cashflow-box.asset .cashflow-value { color: #7c3aed; }
+        .cashflow-box.liability .cashflow-value { color: #f4d03f; }
+        
+        .tips-box {
+            background: rgba(201,162,39,0.1); border-left: 4px solid #c9a227;
+            padding: 20px; border-radius: 0 10px 10px 0;
+            margin: 20px 0;
+        }
+        
+        .tips-title { color: #c9a227; font-weight: bold; margin-bottom: 10px; }
+        .tips-content { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+        
+        .steps-section {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+        
+        .step-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 25px; text-align: center;
+            position: relative;
+        }
+        
+        .step-number {
+            position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+            background: #7c3aed; color: white;
+            width: 35px; height: 35px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.2rem;
+        }
+        
+        .step-icon { font-size: 2.5rem; margin-bottom: 15px; }
+        .step-title { color: #7c3aed; font-size: 1.1rem; font-weight: bold; margin-bottom: 8px; }
+        .step-desc { color: #a0aec0; font-size: 0.9rem; line-height: 1.5; }
+        
+        footer {
+            text-align: center; padding: 40px; color: #6b7280;
+            font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .compare-section { grid-template-columns: 1fr; }
+            .steps-section { grid-template-columns: repeat(2, 1fr); }
+            .book-info { justify-content: center; text-align: center; }
+            .export-btn { width: 160px; height: 45px; line-height: 45px; }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>💼 穷爸爸富爸爸</h1>
+        <p class="subtitle">罗伯特·清崎的财务自由之路</p>
+        <!-- 新增导出图片按钮 -->
+        <a class="export-btn" id="exportImageBtn" href="javascript:void(0)">📸 导出页面为图片</a>
+    </header>
+
+    <div class="container" id="captureContainer">
+        <div class="section">
+            <h2>📚 书籍信息</h2>
+            <div class="book-info">
+                <div class="book-cover">
+                    <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=Rich%20Dad%20Poor%20Dad%20book%20cover%20with%20dollar%20signs%20and%20business%20theme&image_size=portrait_4_3" alt="穷爸爸富爸爸封面">
+                </div>
+                <div class="book-details">
+                    <div class="detail-row">
+                        <span class="detail-label">作者：</span>
+                        <span class="detail-value">罗伯特·清崎 (Robert Kiyosaki)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">出版社：</span>
+                        <span class="detail-value">四川人民出版社</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">出版时间：</span>
+                        <span class="detail-value">1997年（中文版2000年）</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">全球销量：</span>
+                        <span class="detail-value">超过4000万册</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">核心主题：</span>
+                        <span class="detail-value">财商教育、资产与负债、财务自由</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>👨‍💼 穷爸爸 vs 富爸爸</h2>
+            <div class="compare-section">
+                <div class="dad-card poor">
+                    <div class="dad-icon">👔</div>
+                    <div class="dad-title">穷爸爸</div>
+                    <ul class="dad-list">
+                        <li class="dad-item"><span class="dad-item-icon">💼</span><span class="dad-item-text">高学历，稳定工作</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">📚</span><span class="dad-item-text">信奉"好好学习，找份好工作"</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">💸</span><span class="dad-item-text">努力工作赚钱</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">🏠</span><span class="dad-item-text">认为房子是资产</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">💳</span><span class="dad-item-text">负债消费</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">📉</span><span class="dad-item-text">害怕风险</span></li>
+                    </ul>
+                </div>
+                <div class="dad-card rich">
+                    <div class="dad-icon">💰</div>
+                    <div class="dad-title">富爸爸</div>
+                    <ul class="dad-list">
+                        <li class="dad-item"><span class="dad-item-icon">💼</span><span class="dad-item-text">企业家，投资者</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">📚</span><span class="dad-item-text">信奉"让钱为你工作"</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">💸</span><span class="dad-item-text">让金钱为自己工作</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">🏠</span><span class="dad-item-text">自住的房子是负债</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">💳</span><span class="dad-item-text">利用杠杆投资</span></li>
+                        <li class="dad-item"><span class="dad-item-icon">📈</span><span class="dad-item-text">拥抱风险，管理风险</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>💡 核心概念</h2>
+            <div class="concept-grid">
+                <div class="concept-card">
+                    <div class="concept-icon">📊</div>
+                    <div class="concept-title">资产 vs 负债</div>
+                    <div class="concept-desc">**资产**：能把钱放进你口袋里的东西。<br>**负债**：把钱从你口袋里拿走的东西。</div>
+                </div>
+                <div class="concept-card">
+                    <div class="concept-icon">💸</div>
+                    <div class="concept-title">现金流象限</div>
+                    <div class="concept-desc">E(雇员)、S(自雇者)、B(企业主)、I(投资者)，目标是从E/S象限进入B/I象限。</div>
+                </div>
+                <div class="concept-card">
+                    <div class="concept-icon">🎯</div>
+                    <div class="concept-title">财务自由</div>
+                    <div class="concept-desc">当你的被动收入大于你的支出时，你就实现了财务自由。</div>
+                </div>
+                <div class="concept-card">
+                    <div class="concept-icon">📚</div>
+                    <div class="concept-title">财商教育</div>
+                    <div class="concept-desc">学校不教的金钱知识：会计、投资、市场、法律。</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📈 现金流游戏</h2>
+            <div class="cashflow-section">
+                <div class="cashflow-title">💡 现金流公式</div>
+                <div class="cashflow-diagram">
+                    <div class="cashflow-box income">
+                        <div class="cashflow-label">收入</div>
+                        <div class="cashflow-value">💰</div>
+                    </div>
+                    <div class="cashflow-box expense">
+                        <div class="cashflow-label">支出</div>
+                        <div class="cashflow-value">💳</div>
+                    </div>
+                    <div class="cashflow-box asset">
+                        <div class="cashflow-label">资产</div>
+                        <div class="cashflow-value">📈</div>
+                    </div>
+                    <div class="cashflow-box liability">
+                        <div class="cashflow-label">负债</div>
+                        <div class="cashflow-value">📉</div>
+                    </div>
+                </div>
+                <div class="tips-box">
+                    <div class="tips-title">💡 关键原则</div>
+                    <div class="tips-content"><strong>富人：</strong>买入资产，让资产产生的现金流支付生活开支。<br><strong>穷人：</strong>用收入购买负债，成为金钱的奴隶。</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🚀 财务自由四步走</h2>
+            <div class="steps-section">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <div class="step-icon">💡</div>
+                    <div class="step-title">学习财商</div>
+                    <div class="step-desc">学习会计、投资、市场和法律知识</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <div class="step-icon">💰</div>
+                    <div class="step-title">积累资本</div>
+                    <div class="step-desc">减少支出，增加收入，积累投资资本</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <div class="step-icon">📊</div>
+                    <div class="step-title">购买资产</div>
+                    <div class="step-desc">投资能产生现金流的资产</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <div class="step-icon">🏆</div>
+                    <div class="step-title">财务自由</div>
+                    <div class="step-desc">被动收入覆盖所有支出</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🌟 经典语录</h2>
+            <div class="tips-box">
+                <div class="tips-content">
+                    <p>"富人不为钱工作，而是让钱为他们工作。"</p>
+                    <p>"资产是能把钱放进你口袋里的东西，负债是把钱从你口袋里拿走的东西。"</p>
+                    <p>"贫穷和破产的区别是：破产是暂时的，而贫穷是永久的。"</p>
+                    <p>"学习如何让钱为你工作，是获得财富的关键。"</p>
+                    <p>"最大的风险是不学习，因为无知才是最大的风险。"</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📚 推荐阅读</h2>
+            <div class="concept-grid">
+                <div class="concept-card">
+                    <div class="concept-icon">📖</div>
+                    <div class="concept-title">《富爸爸穷爸爸》</div>
+                    <div class="concept-desc">财商教育入门经典</div>
+                </div>
+                <div class="concept-card">
+                    <div class="concept-icon">📖</div>
+                    <div class="concept-title">《富爸爸现金流象限》</div>
+                    <div class="concept-desc">深入讲解四个现金流象限</div>
+                </div>
+                <div class="concept-card">
+                    <div class="concept-icon">📖</div>
+                    <div class="concept-title">《富爸爸投资指南》</div>
+                    <div class="concept-desc">投资实操指南</div>
+                </div>
+                <div class="concept-card">
+                    <div class="concept-icon">📖</div>
+                    <div class="concept-title">《富爸爸商学院》</div>
+                    <div class="concept-desc">网络营销与商业智慧</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>💼 穷爸爸富爸爸 | 改变你的金钱观念，实现财务自由</p>
+    </footer>
+
+    <!-- 引入html2canvas库实现截图功能 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        // 导出图片功能实现
+        document.getElementById('exportImageBtn').addEventListener('click', async function() {
+            // 禁用按钮防止重复点击
+            this.textContent = "📸 正在导出...";
+            this.style.pointerEvents = "none";
+
+            try {
+                // 获取要截图的容器
+                const container = document.getElementById('captureContainer');
+                
+                // 配置html2canvas参数
+                const canvas = await html2canvas(container, {
+                    scale: 2, // 2倍分辨率，保证图片清晰
+                    useCORS: true, // 允许跨域图片
+                    logging: false,
+                    backgroundColor: '#1a1c2e', // 背景色匹配页面
+                    windowWidth: container.scrollWidth,
+                    windowHeight: container.scrollHeight
+                });
+
+                // 将canvas转换为图片并下载
+                const link = document.createElement('a');
+                link.download = '穷爸爸富爸爸-财务自由之路.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                // 恢复按钮状态
+                this.textContent = "📸 导出页面为图片";
+                this.style.pointerEvents = "auto";
+                
+                // 提示成功
+                alert('图片导出成功！');
+            } catch (error) {
+                // 出错时恢复按钮状态
+                this.textContent = "📸 导出页面为图片";
+                this.style.pointerEvents = "auto";
+                alert('图片导出失败：' + error.message);
+                console.error('导出失败：', error);
+            }
+        });
+    </script>
+</body>
+</html>

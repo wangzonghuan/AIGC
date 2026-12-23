@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI 知识手册 — 关键绩效指标可视化指南</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50:  '#eef4ff',
+          100: '#d9e5ff',
+          200: '#b3c9ff',
+          300: '#8aa8ff',
+          400: '#5e83ff',
+          500: '#3b60f5',
+          600: '#2544db',
+          700: '#1e35ae',
+          800: '#182985',
+          900: '#0f1c5c',
+        },
+        accent: {
+          500: '#ff7a45',
+          600: '#e85a24',
+        }
+      },
+      fontFamily: {
+        sans: ['"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"','system-ui','sans-serif'],
+        display: ['"Inter"','"PingFang SC"','system-ui','sans-serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { background: #f7f9fc; color: #1a2340; }
+
+  /* 渐变 Hero */
+  .hero-bg {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(59,96,245,.25), transparent 60%),
+      radial-gradient(800px 500px at 90% 10%, rgba(255,122,69,.18), transparent 60%),
+      linear-gradient(135deg, #0f1c5c 0%, #1e35ae 55%, #3b60f5 100%);
+  }
+
+  /* 玻璃卡片 */
+  .glass {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.18);
+  }
+
+  /* 卡片悬浮 */
+  .card-hover { transition: transform .3s ease, box-shadow .3s ease; }
+  .card-hover:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(30,53,174,.35); }
+
+  /* 标签按钮 */
+  .tab-btn { transition: all .2s ease; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #3b60f5, #2544db);
+    color: #fff;
+    box-shadow: 0 8px 20px -8px rgba(37,68,219,.55);
+  }
+
+  /* 时间线 */
+  .timeline-dot {
+    box-shadow: 0 0 0 4px rgba(59,96,245,.18);
+  }
+
+  /* 进度条 */
+  .bar-fill { transition: width 1.2s cubic-bezier(.22,1,.36,1); }
+
+  /* 数字动画容器 */
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 滚动提示 */
+  .scroll-hint { animation: bounce 2s infinite; }
+  @keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-8px); }
+    60% { transform: translateY(-4px); }
+  }
+
+  /* 章节标题装饰 */
+  .section-title::after {
+    content: "";
+    display: block;
+    width: 56px; height: 4px;
+    background: linear-gradient(90deg, #3b60f5, #ff7a45);
+    border-radius: 4px;
+    margin-top: 12px;
+  }
+
+  /* 隐藏滚动条但可滚动 */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="antialiased">
+
+<!-- ============ 导航 ============ -->
+<nav id="nav" class="fixed top-0 inset-x-0 z-50 transition-all duration-300">
+  <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+    <a href="#top" class="flex items-center gap-2 text-white">
+      <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold">K</div>
+      <span class="font-semibold tracking-wide">KPI Guide</span>
+    </a>
+    <ul class="hidden md:flex items-center gap-8 text-sm text-white/80">
+      <li><a href="#what" class="hover:text-white transition">什么是 KPI</a></li>
+      <li><a href="#method" class="hover:text-white transition">方法论</a></li>
+      <li><a href="#category" class="hover:text-white transition">分类体系</a></li>
+      <li><a href="#example" class="hover:text-white transition">示例</a></li>
+      <li><a href="#okr" class="hover:text-white transition">KPI vs OKR</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ============ Hero ============ -->
+<header id="top" class="hero-bg text-white pt-28 pb-36 relative overflow-hidden">
+  <div class="max-w-6xl mx-auto px-6 relative">
+    <div data-aos="fade-up" class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass text-xs font-medium mb-6">
+      <span class="w-2 h-2 rounded-full bg-accent-500 animate-pulse"></span>
+      关键绩效指标 · 企业管理核心语言
+    </div>
+    <h1 data-aos="fade-up" data-aos-delay="100" class="text-4xl md:text-6xl font-display font-bold leading-tight mb-6">
+      用数据说话<br>
+      <span class="bg-gradient-to-r from-brand-200 to-accent-500 bg-clip-text text-transparent">让绩效可衡量、可驱动</span>
+    </h1>
+    <p data-aos="fade-up" data-aos-delay="200" class="text-white/75 text-lg max-w-2xl leading-relaxed mb-10">
+      KPI（Key Performance Indicator）是衡量一个组织、团队或个人绩效达成度的量化指标。
+      本手册用可视化方式拆解 KPI 的本质、设计方法与落地实践。
+    </p>
+    <div data-aos="fade-up" data-aos-delay="300" class="flex flex-wrap gap-4">
+      <a href="#what" class="px-6 py-3 rounded-xl bg-white text-brand-700 font-semibold hover:bg-brand-50 transition shadow-lg shadow-brand-900/30">开始阅读</a>
+      <a href="#example" class="px-6 py-3 rounded-xl glass font-semibold hover:bg-white/20 transition">查看示例 →</a>
+    </div>
+
+    <!-- 浮动数据卡 -->
+    <div class="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div data-aos="zoom-in" data-aos-delay="400" class="glass rounded-2xl p-5">
+        <div class="text-3xl font-bold num" data-target="85">0</div>
+        <div class="text-white/70 text-sm mt-1">% 的头部企业使用 KPI</div>
+      </div>
+      <div data-aos="zoom-in" data-aos-delay="450" class="glass rounded-2xl p-5">
+        <div class="text-3xl font-bold num" data-target="3">0</div>
+        <div class="text-white/70 text-sm mt-1">大核心维度（财务 / 客户 / 运营）</div>
+      </div>
+      <div data-aos="zoom-in" data-aos-delay="500" class="glass rounded-2xl p-5">
+        <div class="text-3xl font-bold num" data-target="70">0</div>
+        <div class="text-white/70 text-sm mt-1">% 提升目标对齐效率</div>
+      </div>
+      <div data-aos="zoom-in" data-aos-delay="550" class="glass rounded-2xl p-5">
+        <div class="text-3xl font-bold num" data-target="1990">0</div>
+        <div class="text-white/70 text-sm mt-1">年代起源于英国制造业</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="absolute bottom-6 left-1/2 -translate-x-1/2 scroll-hint text-white/60 text-xs">↓ 向下滚动</div>
+</header>
+
+<main class="max-w-6xl mx-auto px-6 -mt-16 pb-24">
+
+  <!-- ============ 什么是 KPI ============ -->
+  <section id="what" data-aos="fade-up" class="bg-white rounded-3xl shadow-xl p-8 md:p-14 mb-20">
+    <h2 class="section-title text-3xl md:text-4xl font-display font-bold text-brand-900">什么是 KPI</h2>
+    <div class="grid md:grid-cols-5 gap-10 mt-10">
+      <div class="md:col-span-3 space-y-5 text-gray-700 leading-relaxed">
+        <p><strong class="text-brand-700">KPI</strong> 全称 <em>Key Performance Indicator</em>，中文 <strong>关键绩效指标</strong>。</p>
+        <p>它不是任意一个数据，而是从业务目标出发，筛选出的 <span class="text-accent-600 font-semibold">"最关键"</span> 的衡量指标。
+        一个好的 KPI 能回答：<span class="bg-brand-50 px-2 py-0.5 rounded">我们是否在朝目标前进？</span></p>
+        <p class="pt-2 border-t border-gray-100">
+          KPI 的本质是 <strong>管理语言</strong> — 它把模糊的"做好业务"翻译成清晰、可比较、可复盘的数字。
+        </p>
+
+        <div class="grid grid-cols-3 gap-4 pt-4">
+          <div class="bg-brand-50 rounded-xl p-4">
+            <div class="text-xs text-brand-500 font-medium mb-1">K</div>
+            <div class="font-semibold text-brand-800">Key<br>关键的</div>
+          </div>
+          <div class="bg-brand-50 rounded-xl p-4">
+            <div class="text-xs text-brand-500 font-medium mb-1">P</div>
+            <div class="font-semibold text-brand-800">Performance<br>绩效表现</div>
+          </div>
+          <div class="bg-brand-50 rounded-xl p-4">
+            <div class="text-xs text-brand-500 font-medium mb-1">I</div>
+            <div class="font-semibold text-brand-800">Indicator<br>衡量指标</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-2">
+        <div class="bg-gradient-to-br from-brand-50 to-white rounded-2xl p-6 border border-brand-100">
+          <h3 class="font-semibold text-brand-800 mb-4">KPI 与普通数据的区别</h3>
+          <canvas id="kpiChart" height="220"></canvas>
+          <p class="text-xs text-gray-500 mt-4">数据项越多，KPI 的"关键筛选"价值越明显。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 常见误区 -->
+    <div class="mt-12 grid md:grid-cols-2 gap-6">
+      <div class="bg-red-50 border border-red-100 rounded-2xl p-6">
+        <div class="text-red-600 font-semibold mb-2 flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          常见误区
+        </div>
+        <ul class="text-sm text-gray-700 space-y-1.5 list-disc list-inside">
+          <li>把 KPI 当成"越多越好"的指标清单</li>
+          <li>只看过程指标，不关联业务结果</li>
+          <li>照搬同行指标，忽略自身阶段</li>
+          <li>只做考核，不做分析与改进</li>
+        </ul>
+      </div>
+      <div class="bg-green-50 border border-green-100 rounded-2xl p-6">
+        <div class="text-green-600 font-semibold mb-2 flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          正确做法
+        </div>
+        <ul class="text-sm text-gray-700 space-y-1.5 list-disc list-inside">
+          <li>聚焦 5-8 个关键指标，宁精勿杂</li>
+          <li>从顶层目标逐层拆解（公司→部门→个人）</li>
+          <li>定期复盘、动态调整</li>
+          <li>作为"仪表盘"而非"紧箍咒"</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 方法论 ============ -->
+  <section id="method" data-aos="fade-up" class="mb-20">
+    <h2 class="section-title text-3xl md:text-4xl font-display font-bold text-brand-900">KPI 设计方法论</h2>
+    <p class="text-gray-600 mt-4 max-w-2xl">好的 KPI 不是拍脑袋想出来的，而是按科学方法推导出来的。以下是业界最常用的几种框架。</p>
+
+    <!-- Tabs -->
+    <div class="mt-10 flex flex-wrap gap-3">
+      <button class="tab-btn active px-5 py-2.5 rounded-full bg-white border border-brand-100 text-sm font-medium" data-tab="smart">SMART 原则</button>
+      <button class="tab-btn px-5 py-2.5 rounded-full bg-white border border-brand-100 text-sm font-medium text-gray-600" data-tab="bsc">平衡计分卡 BSC</button>
+      <button class="tab-btn px-5 py-2.5 rounded-full bg-white border border-brand-100 text-sm font-medium text-gray-600" data-tab="kra">KRA 拆解法</button>
+      <button class="tab-btn px-5 py-2.5 rounded-full bg-white border border-brand-100 text-sm font-medium text-gray-600" data-tab="tree">指标树拆解</button>
+    </div>
+
+    <!-- Tab contents -->
+    <div class="mt-8">
+      <!-- SMART -->
+      <div class="tab-panel" data-panel="smart">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+            <div class="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-3">S</div>
+            <h4 class="font-semibold">Specific<br>具体的</h4>
+            <p class="text-sm text-gray-600 mt-2">清晰不含糊，避免"提高满意度"这类模糊表述。</p>
+          </div>
+          <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+            <div class="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-3">M</div>
+            <h4 class="font-semibold">Measurable<br>可衡量</h4>
+            <p class="text-sm text-gray-600 mt-2">必须有量化单位：%、金额、次数、时长等。</p>
+          </div>
+          <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+            <div class="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-3">A</div>
+            <h4 class="font-semibold">Achievable<br>可达成</h4>
+            <p class="text-sm text-gray-600 mt-2">具有挑战性但非遥不可及，"跳一跳够得到"。</p>
+          </div>
+          <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+            <div class="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-3">R</div>
+            <h4 class="font-semibold">Relevant<br>相关的</h4>
+            <p class="text-sm text-gray-600 mt-2">与公司战略和本岗位职责强相关，不跑偏。</p>
+          </div>
+          <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+            <div class="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-3">T</div>
+            <h4 class="font-semibold">Time-bound<br>有时限</h4>
+            <p class="text-sm text-gray-600 mt-2">明确考核周期：月度 / 季度 / 年度。</p>
+          </div>
+        </div>
+        <div class="mt-6 bg-brand-50 rounded-2xl p-5 text-sm">
+          <span class="text-brand-700 font-semibold">举例：</span>
+          ❌ "提升客服体验" →
+          ✅ "2026 Q1 将客服平均响应时长降至 15 秒以内，满意度达 92% 以上"
+        </div>
+      </div>
+
+      <!-- BSC -->
+      <div class="tab-panel hidden" data-panel="bsc">
+        <div class="bg-white rounded-2xl p-8 border border-gray-100">
+          <p class="text-gray-700 mb-6">平衡计分卡（Balanced Scorecard）由 Kaplan & Norton 提出，从 <strong class="text-brand-700">四个维度</strong> 平衡设定 KPI，避免只看财务短期指标。</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-xl p-6 text-white" style="background:linear-gradient(135deg,#3b60f5,#2544db)">
+              <h4 class="font-semibold mb-2">💰 财务维度</h4>
+              <p class="text-sm text-white/80">营收、利润率、ROI、现金流…</p>
+            </div>
+            <div class="rounded-xl p-6 text-white" style="background:linear-gradient(135deg,#ff7a45,#e85a24)">
+              <h4 class="font-semibold mb-2">👥 客户维度</h4>
+              <p class="text-sm text-white/80">NPS、复购率、客户留存、市场份额…</p>
+            </div>
+            <div class="rounded-xl p-6 text-white" style="background:linear-gradient(135deg,#10b981,#059669)">
+              <h4 class="font-semibold mb-2">⚙️ 内部运营</h4>
+              <p class="text-sm text-white/80">流程周期、良品率、人效、工单处理…</p>
+            </div>
+            <div class="rounded-xl p-6 text-white" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">
+              <h4 class="font-semibold mb-2">📚 学习与成长</h4>
+              <p class="text-sm text-white/80">员工满意度、培训覆盖率、专利数…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KRA -->
+      <div class="tab-panel hidden" data-panel="kra">
+        <div class="bg-white rounded-2xl p-8 border border-gray-100">
+          <div class="grid md:grid-cols-3 gap-6">
+            <div class="text-center p-6 bg-brand-50 rounded-2xl">
+              <div class="text-4xl font-bold text-brand-700 mb-2">1</div>
+              <h4 class="font-semibold mb-1">KPI</h4>
+              <p class="text-xs text-gray-600">结果指标<br>衡量"做得怎么样"</p>
+              <div class="mt-3 text-sm font-medium text-brand-800">电商 GMV</div>
+            </div>
+            <div class="text-center p-6 bg-white border border-dashed border-brand-200 rounded-2xl flex items-center justify-center">
+              <span class="text-brand-400 text-2xl">→ 由 KRA 驱动 →</span>
+            </div>
+            <div class="text-center p-6 bg-accent-50 rounded-2xl">
+              <div class="text-4xl font-bold text-accent-600 mb-2">2</div>
+              <h4 class="font-semibold mb-1">KRA</h4>
+              <p class="text-xs text-gray-600">关键结果领域<br>影响结果的关键因素</p>
+              <div class="mt-3 text-sm font-medium text-accent-600">流量 × 转化率 × 客单价</div>
+            </div>
+          </div>
+          <p class="text-sm text-gray-600 mt-6">思路：KPI 是"要到哪里"，KRA 是"哪几个开关决定能否到达"。抓住 KRA，KPI 自然提升。</p>
+        </div>
+      </div>
+
+      <!-- 指标树 -->
+      <div class="tab-panel hidden" data-panel="tree">
+        <div class="bg-white rounded-2xl p-8 border border-gray-100">
+          <p class="text-gray-700 mb-6">从顶层目标逐层拆解，形成树状结构，确保每个岗位的 KPI 都能向上支撑公司战略。</p>
+          <div class="space-y-3">
+            <div class="bg-brand-700 text-white rounded-xl p-4 text-center font-semibold">
+              公司目标：2026 年营收增长 30%
+            </div>
+            <div class="flex justify-center">
+              <div class="w-0.5 h-6 bg-brand-300"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-brand-500 text-white rounded-xl p-3 text-center font-medium">新客户增长 40%</div>
+              <div class="bg-brand-500 text-white rounded-xl p-3 text-center font-medium">老客户复购 +20%</div>
+            </div>
+            <div class="flex justify-center">
+              <div class="w-0.5 h-6 bg-brand-300"></div>
+            </div>
+            <div class="grid grid-cols-4 gap-3">
+              <div class="bg-brand-100 text-brand-800 rounded-lg p-3 text-xs text-center">市场部：线索量</div>
+              <div class="bg-brand-100 text-brand-800 rounded-lg p-3 text-xs text-center">销售部：转化率</div>
+              <div class="bg-brand-100 text-brand-800 rounded-lg p-3 text-xs text-center">产品部：客单价</div>
+              <div class="bg-brand-100 text-brand-800 rounded-lg p-3 text-xs text-center">客服部：留存率</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 分类体系 ============ -->
+  <section id="category" data-aos="fade-up" class="mb-20">
+    <h2 class="section-title text-3xl md:text-4xl font-display font-bold text-brand-900">KPI 分类体系</h2>
+    <p class="text-gray-600 mt-4 max-w-2xl">不同职能部门的 KPI 关注点不同，以下按常见业务职能进行归类。</p>
+
+    <div class="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- 财务 -->
+      <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">💰</div>
+          <h3 class="font-semibold text-lg">财务类</h3>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-700">
+          <li class="flex justify-between"><span>营收 Revenue</span><span class="text-emerald-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>毛利率 Gross Margin</span><span class="text-emerald-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>净利润 Net Profit</span><span class="text-emerald-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>经营现金流 OCF</span><span class="text-emerald-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>ROI 投资回报率</span><span class="text-emerald-600 font-medium">↑</span></li>
+        </ul>
+      </div>
+
+      <!-- 客户 -->
+      <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">👥</div>
+          <h3 class="font-semibold text-lg">客户类</h3>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-700">
+          <li class="flex justify-between"><span>客户数 / 市场份额</span><span class="text-orange-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>NPS 净推荐值</span><span class="text-orange-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>客户留存率 Retention</span><span class="text-orange-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>客户流失率 Churn</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>客单价 ARPU / LTV</span><span class="text-orange-600 font-medium">↑</span></li>
+        </ul>
+      </div>
+
+      <!-- 运营 -->
+      <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">⚙️</div>
+          <h3 class="font-semibold text-lg">运营效率类</h3>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-700">
+          <li class="flex justify-between"><span>人效（人均产出）</span><span class="text-blue-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>流程周期 Time-to-X</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>转化率 CVR</span><span class="text-blue-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>良品率 / 故障率</span><span class="text-blue-600 font-medium">↑ / ↓</span></li>
+          <li class="flex justify-between"><span>库存周转天数</span><span class="text-red-500 font-medium">↓</span></li>
+        </ul>
+      </div>
+
+      <!-- 市场 -->
+      <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center">📣</div>
+          <h3 class="font-semibold text-lg">市场类</h3>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-700">
+          <li class="flex justify-between"><span>曝光 / 访客数</span><span class="text-pink-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>获客成本 CAC</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>线索量 Leads</span><span class="text-pink-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>品牌声量 / 搜索指数</span><span class="text-pink-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>点击率 CTR</span><span class="text-pink-600 font-medium">↑</span></li>
+        </ul>
+      </div>
+
+      <!-- 产品 -->
+      <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center">📱</div>
+          <h3 class="font-semibold text-lg">产品类</h3>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-700">
+          <li class="flex justify-between"><span>DAU / MAU 活跃用户</span><span class="text-violet-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>功能渗透率</span><span class="text-violet-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>Bug / 崩溃率</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>迭代交付周期</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>App Store 评分</span><span class="text-violet-600 font-medium">↑</span></li>
+        </ul>
+      </div>
+
+      <!-- 人才 -->
+      <div class="card-hover bg-white rounded-2xl p-6 border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">🎯</div>
+          <h3 class="font-semibold text-lg">人才类</h3>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-700">
+          <li class="flex justify-between"><span>员工满意度 eNPS</span><span class="text-amber-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>关键岗位流失率</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>人均培训时长</span><span class="text-amber-600 font-medium">↑</span></li>
+          <li class="flex justify-between"><span>招聘完成周期</span><span class="text-red-500 font-medium">↓</span></li>
+          <li class="flex justify-between"><span>内部晋升率</span><span class="text-amber-600 font-medium">↑</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 示例图表 -->
+    <div class="mt-10 grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl p-6 border border-gray-100">
+        <h4 class="font-semibold text-brand-800 mb-4">某 SaaS 公司 KPI 权重示例</h4>
+        <canvas id="radarChart" height="260"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl p-6 border border-gray-100">
+        <h4 class="font-semibold text-brand-800 mb-4">某电商季度 KPI 达成情况</h4>
+        <canvas id="barChart" height="260"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 示例 ============ -->
+  <section id="example" data-aos="fade-up" class="mb-20">
+    <h2 class="section-title text-3xl md:text-4xl font-display font-bold text-brand-900">不同行业 KPI 示例</h2>
+    <p class="text-gray-600 mt-4 max-w-2xl">KPI 是"个性化"的，同一职能在不同行业指标差异很大。</p>
+
+    <div class="mt-10 grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="card-hover rounded-2xl p-6 text-white" style="background:linear-gradient(135deg,#3b60f5,#182985)">
+        <div class="text-3xl mb-3">🛒</div>
+        <h4 class="font-semibold text-lg mb-2">电商 / 零售</h4>
+        <ul class="text-sm text-white/85 space-y-1.5">
+          <li>GMV、订单量</li>
+          <li>客单价、复购率</li>
+          <li>转化率、跳失率</li>
+          <li>退货率、物流时效</li>
+        </ul>
+      </div>
+      <div class="card-hover rounded-2xl p-6 text-white" style="background:linear-gradient(135deg,#ff7a45,#b8320b)">
+        <div class="text-3xl mb-3">📱</div>
+        <h4 class="font-semibold text-lg mb-2">互联网 / SaaS</h4>
+        <ul class="text-sm text-white/85 space-y-1.5">
+          <li>DAU / MAU / 留存</li>
+          <li>MRR / ARR / Churn</li>
+          <li>NPS、付费转化率</li>
+          <li>功能渗透率</li>
+        </ul>
+      </div>
+      <div class="card-hover rounded-2xl p-6 text-white" style="background:linear-gradient(135deg,#10b981,#064e3b)">
+        <div class="text-3xl mb-3">🏭</div>
+        <h4 class="font-semibold text-lg mb-2">制造业</h4>
+        <ul class="text-sm text-white/85 space-y-1.5">
+          <li>产量、良品率 OEE</li>
+          <li>单位生产成本</li>
+          <li>订单交付准点率</li>
+          <li>安全生产天数</li>
+        </ul>
+      </div>
+      <div class="card-hover rounded-2xl p-6 text-white" style="background:linear-gradient(135deg,#8b5cf6,#4c1d95)">
+        <div class="text-3xl mb-3">🏥</div>
+        <h4 class="font-semibold text-lg mb-2">服务业 / 医疗</h4>
+        <ul class="text-sm text-white/85 space-y-1.5">
+          <li>服务响应时长</li>
+          <li>客户满意度 CSAT</li>
+          <li>复购 / 转介绍率</li>
+          <li>人均服务客数</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 设计流程 -->
+    <div class="mt-12 bg-white rounded-3xl p-8 md:p-12 border border-gray-100">
+      <h3 class="font-display text-2xl font-bold text-brand-900">如何从零设计一套 KPI</h3>
+      <div class="mt-8 relative">
+        <div class="hidden md:block absolute top-10 left-0 right-0 h-0.5 bg-gradient-to-r from-brand-200 via-brand-400 to-accent-500"></div>
+        <div class="grid md:grid-cols-5 gap-6">
+          <div class="relative text-center">
+            <div class="timeline-dot w-5 h-5 rounded-full bg-brand-600 mx-auto relative z-10"></div>
+            <div class="mt-4 font-semibold text-brand-800">1. 明确目标</div>
+            <p class="text-xs text-gray-600 mt-2">公司 3 年战略是什么？</p>
+          </div>
+          <div class="relative text-center">
+            <div class="timeline-dot w-5 h-5 rounded-full bg-brand-500 mx-auto relative z-10"></div>
+            <div class="mt-4 font-semibold text-brand-800">2. 逐层拆解</div>
+            <p class="text-xs text-gray-600 mt-2">公司→部门→团队→个人</p>
+          </div>
+          <div class="relative text-center">
+            <div class="timeline-dot w-5 h-5 rounded-full bg-brand-400 mx-auto relative z-10"></div>
+            <div class="mt-4 font-semibold text-brand-800">3. 选 KRA</div>
+            <p class="text-xs text-gray-600 mt-2">哪几个因素决定成败？</p>
+          </div>
+          <div class="relative text-center">
+            <div class="timeline-dot w-5 h-5 rounded-full bg-accent-500 mx-auto relative z-10"></div>
+            <div class="mt-4 font-semibold text-brand-800">4. 设指标</div>
+            <p class="text-xs text-gray-600 mt-2">用 SMART 原则写清楚</p>
+          </div>
+          <div class="relative text-center">
+            <div class="timeline-dot w-5 h-5 rounded-full bg-accent-600 mx-auto relative z-10"></div>
+            <div class="mt-4 font-semibold text-brand-800">5. 复盘迭代</div>
+            <p class="text-xs text-gray-600 mt-2">月度看数据，季度调方向</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ KPI vs OKR ============ -->
+  <section id="okr" data-aos="fade-up" class="mb-20">
+    <h2 class="section-title text-3xl md:text-4xl font-display font-bold text-brand-900">KPI vs OKR</h2>
+    <p class="text-gray-600 mt-4 max-w-2xl">经常有人把两者混用，其实它们是互补关系而非替代关系。</p>
+
+    <div class="mt-10 bg-white rounded-3xl border border-gray-100 overflow-hidden">
+      <div class="grid md:grid-cols-2">
+        <div class="p-8 bg-gradient-to-br from-brand-50 to-white border-b md:border-b-0 md:border-r border-gray-100">
+          <div class="text-brand-700 font-bold text-2xl mb-2">KPI</div>
+          <div class="text-gray-500 mb-6">关键绩效指标 · 结果衡量</div>
+          <ul class="space-y-3 text-sm">
+            <li class="flex gap-3"><span class="text-brand-500">●</span> 是 <strong>"尺子"</strong>，衡量业务是否达标</li>
+            <li class="flex gap-3"><span class="text-brand-500">●</span> 偏 <strong>定量、稳定</strong>，一年改动不大</li>
+            <li class="flex gap-3"><span class="text-brand-500">●</span> 来源：从上至下的 <strong>战略拆解</strong></li>
+            <li class="flex gap-3"><span class="text-brand-500">●</span> 常与 <strong>绩效奖金</strong> 挂钩</li>
+            <li class="flex gap-3"><span class="text-brand-500">●</span> 关注"做得好不好"</li>
+          </ul>
+        </div>
+        <div class="p-8 bg-gradient-to-br from-accent-50 to-white">
+          <div class="text-accent-600 font-bold text-2xl mb-2">OKR</div>
+          <div class="text-gray-500 mb-6">目标与关键结果 · 方向管理</div>
+          <ul class="space-y-3 text-sm">
+            <li class="flex gap-3"><span class="text-accent-500">●</span> 是 <strong>"指南针"</strong>，指明突破方向</li>
+            <li class="flex gap-3"><span class="text-accent-500">●</span> 偏 <strong>定性、动态</strong>，每季度更新</li>
+            <li class="flex gap-3"><span class="text-accent-500">●</span> 来源：自下而上的 <strong>共创对齐</strong></li>
+            <li class="flex gap-3"><span class="text-accent-500">●</span> 一般 <strong>不直接关联薪酬</strong></li>
+            <li class="flex gap-3"><span class="text-accent-500">●</span> 关注"要去哪、怎么去"</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="px-8 py-6 bg-brand-700 text-white text-center text-sm">
+        💡 <strong>最佳实践：</strong> 用 KPI 做"底盘监控"，用 OKR 做"突破项目"。两者结合 = 既有稳定经营，又有创新突破。
+      </div>
+    </div>
+
+    <!-- 达成进度示例 -->
+    <div class="mt-10 bg-white rounded-2xl p-8 border border-gray-100">
+      <h3 class="font-display text-xl font-bold text-brand-900 mb-6">季度 KPI 达成进度示例</h3>
+      <div class="space-y-5">
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="font-medium">营收</span><span class="text-brand-700 font-semibold">82%</span></div>
+          <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="bar-fill h-full bg-gradient-to-r from-brand-500 to-brand-700 rounded-full" style="width:82%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="font-medium">客户留存率</span><span class="text-brand-700 font-semibold">94%</span></div>
+          <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="bar-fill h-full bg-gradient-to-r from-emerald-500 to-emerald-700 rounded-full" style="width:94%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="font-medium">新客获取</span><span class="text-accent-600 font-semibold">65%</span></div>
+          <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="bar-fill h-full bg-gradient-to-r from-accent-500 to-accent-600 rounded-full" style="width:65%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="font-medium">人均产出</span><span class="text-brand-700 font-semibold">76%</span></div>
+          <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="bar-fill h-full bg-gradient-to-r from-blue-500 to-blue-700 rounded-full" style="width:76%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="font-medium">NPS 净推荐值</span><span class="text-brand-700 font-semibold">88%</span></div>
+          <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="bar-fill h-full bg-gradient-to-r from-violet-500 to-violet-700 rounded-full" style="width:88%"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section data-aos="fade-up" class="rounded-3xl p-10 md:p-14 text-white hero-bg relative overflow-hidden">
+    <h2 class="text-3xl md:text-4xl font-display font-bold mb-4">把 KPI 变成增长引擎 🚀</h2>
+    <p class="text-white/80 max-w-2xl mb-8 leading-relaxed">
+      KPI 不是一张表格，而是一套让数据驱动决策的思维方式。从现在开始，选好那 5 个最关键的数字，让团队对齐、让成果说话。
+    </p>
+    <div class="flex flex-wrap gap-4">
+      <a href="#top" class="px-6 py-3 rounded-xl bg-white text-brand-700 font-semibold hover:bg-brand-50 transition">返回顶部 ↑</a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ Footer ============ -->
+<footer class="bg-brand-900 text-white/70 text-sm">
+  <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col md:flex-row justify-between gap-4">
+    <div>
+      <div class="font-semibold text-white mb-1">KPI Knowledge Guide</div>
+      <div>一份关于关键绩效指标的可视化科普手册</div>
+    </div>
+    <div class="text-xs text-white/50">© 2026 · 内容仅供参考，具体指标请结合业务实际</div>
+  </div>
+</footer>
+
+<script>
+  // ====== 初始化 ======
+  AOS.init({ duration: 700, once: true, offset: 60 });
+
+  // ====== 导航栏滚动变色 ======
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 60) {
+      nav.classList.add('bg-brand-900/90','backdrop-blur-md','shadow-lg');
+    } else {
+      nav.classList.remove('bg-brand-900/90','backdrop-blur-md','shadow-lg');
+    }
+  });
+
+  // ====== 数字动画 ======
+  const nums = document.querySelectorAll('.num');
+  const animateNum = (el) => {
+    const target = +el.dataset.target;
+    const duration = 1600;
+    const start = performance.now();
+    const step = (now) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  const numObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { animateNum(e.target); numObs.unobserve(e.target); }});
+  }, { threshold: .4 });
+  nums.forEach(n => numObs.observe(n));
+
+  // ====== Tabs ======
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('text-gray-600');
+      });
+      btn.classList.add('active');
+      btn.classList.remove('text-gray-600');
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelector(`.tab-panel[data-panel="${tab}"]`).classList.remove('hidden');
+    });
+  });
+
+  // ====== Chart: KPI vs 普通数据 ======
+  new Chart(document.getElementById('kpiChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['普通数据（监控）', '关键 KPI（驱动）'],
+      datasets: [{
+        data: [15, 5],
+        backgroundColor: ['#cbd5e1', '#3b60f5'],
+        borderWidth: 0,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '70%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14, font:{size:12} } },
+        tooltip: { callbacks: { label: c => ` ${c.label}: ${c.raw} 项` } }
+      }
+    }
+  });
+
+  // ====== Chart: 雷达图 BSC 维度 ======
+  new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: ['财务', '客户', '运营', '产品', '人才', '创新'],
+      datasets: [{
+        label: '当前',
+        data: [85, 78, 82, 72, 65, 55],
+        backgroundColor: 'rgba(59,96,245,.25)',
+        borderColor: '#3b60f5',
+        pointBackgroundColor: '#3b60f5'
+      },{
+        label: '目标',
+        data: [90, 90, 88, 85, 80, 75],
+        backgroundColor: 'rgba(255,122,69,.15)',
+        borderColor: '#ff7a45',
+        borderDash: [4,4],
+        pointBackgroundColor: '#ff7a45'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font:{size:12} } } },
+      scales: {
+        r: {
+          beginAtZero: true, max: 100,
+          ticks: { stepSize: 20, font:{size:10}, color:'#94a3b8' },
+          grid: { color: '#e2e8f0' },
+          pointLabels: { font:{size:12, weight:'600'}, color:'#334155' }
+        }
+      }
+    }
+  });
+
+  // ====== Chart: 季度达成柱状 ======
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Q1','Q2','Q3','Q4*'],
+      datasets: [
+        { label:'目标', data:[100,100,100,100], backgroundColor:'#e2e8f0', borderRadius:6 },
+        { label:'实际', data:[108,115,92,78], backgroundColor:'#3b60f5', borderRadius:6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels:{ boxWidth:12, font:{size:12} } } },
+      scales: {
+        y: { beginAtZero:true, grid:{ color:'#f1f5f9' }, ticks:{ callback: v=> v+'%' } },
+        x: { grid:{ display:false } }
+      }
+    }
+  });
+</script>
+
+</body>
+</html>

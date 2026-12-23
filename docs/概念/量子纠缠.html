@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>量子纠缠可视化科普</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #a0aec0;
+            font-size: 1.1rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .particle-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            min-height: 300px;
+            position: relative;
+        }
+        
+        .particle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .particle:hover {
+            transform: scale(1.1);
+        }
+        
+        .particle-a {
+            background: radial-gradient(circle, #ff6b6b 0%, #ee5a5a 100%);
+            box-shadow: 0 0 40px rgba(255, 107, 107, 0.6),
+                        inset 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+        
+        .particle-b {
+            background: radial-gradient(circle, #4ecdc4 0%, #44a3a0 100%);
+            box-shadow: 0 0 40px rgba(78, 205, 196, 0.6),
+                        inset 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+        
+        .particle-label {
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .particle-state {
+            font-size: 0.9rem;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+        
+        .entanglement-line {
+            position: absolute;
+            top: 50%;
+            left: 25%;
+            right: 25%;
+            height: 3px;
+            transform: translateY(-50%);
+            background: linear-gradient(90deg, #ff6b6b, #7c3aed, #4ecdc4);
+            opacity: 0.6;
+            animation: pulse 2s ease-in-out infinite;
+            z-index: 1;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+        
+        .entanglement-symbol {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            color: #7c3aed;
+            animation: spin 4s linear infinite;
+            z-index: 5;
+        }
+        
+        @keyframes spin {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        .measurement-panel {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .measure-btn {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .measure-btn-a {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+        
+        .measure-btn-b {
+            background: linear-gradient(135deg, #4ecdc4, #44a3a0);
+            color: white;
+        }
+        
+        .measure-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .result-display {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(124, 58, 237, 0.2);
+            border-radius: 15px;
+        }
+        
+        .result-text {
+            font-size: 1.3rem;
+            color: #a0aec0;
+        }
+        
+        .result-highlight {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .info-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border-left: 4px solid #00d4ff;
+        }
+        
+        .info-card h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+        
+        .info-card p {
+            color: #a0aec0;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+            margin-top: 20px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #00d4ff, #7c3aed);
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -34px;
+            top: 5px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #7c3aed;
+            border: 3px solid #fff;
+        }
+        
+        .timeline-item h4 {
+            color: #00d4ff;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-item p {
+            color: #a0aec0;
+            font-size: 0.95rem;
+        }
+        
+        .code-box {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        
+        .code-box code {
+            color: #00d4ff;
+        }
+        
+        .collapse-section {
+            margin-top: 20px;
+        }
+        
+        .collapse-header {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s ease;
+        }
+        
+        .collapse-header:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .collapse-header h4 {
+            color: #00d4ff;
+        }
+        
+        .collapse-icon {
+            transition: transform 0.3s ease;
+        }
+        
+        .collapse-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 20px;
+        }
+        
+        .collapse-content.active {
+            max-height: 500px;
+            padding: 20px;
+        }
+        
+        .glossary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .glossary-item {
+            background: rgba(124, 58, 237, 0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .glossary-item:hover {
+            background: rgba(124, 58, 237, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .glossary-item .term {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+        
+        .glossary-item .definition {
+            color: #a0aec0;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .glossary-item:hover .definition {
+            display: block;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #a0aec0;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .particle-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+            
+            .entanglement-line {
+                transform: translateY(-50%) rotate(90deg);
+                height: 200px;
+                width: 3px;
+                left: 50%;
+                top: 35%;
+                bottom: 35%;
+                right: auto;
+            }
+            
+            .entanglement-symbol {
+                top: 50%;
+            }
+            
+            .measurement-panel {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .measure-btn {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>量子纠缠</h1>
+        <p class="subtitle">Quantum Entanglement - 超越空间的神秘关联</p>
+    </header>
+
+    <div class="container">
+        <div class="section">
+            <h2>🎯 什么是量子纠缠？</h2>
+            <p style="color: #a0aec0; font-size: 1.1rem; line-height: 1.8; margin-bottom: 20px;">
+                量子纠缠是量子力学中最奇特、最令人困惑的现象之一。当两个或多个粒子发生纠缠时，
+                它们会形成一个不可分割的量子系统。无论它们相隔多远，一个粒子的状态变化会
+                <strong style="color: #00d4ff;">瞬间影响</strong>另一个粒子的状态，仿佛它们之间存在着某种神秘的联系。
+            </p>
+            
+            <div class="particle-container">
+                <div class="particle particle-a" id="particleA">
+                    <div class="particle-label">A</div>
+                    <div class="particle-state" id="stateA">未测量</div>
+                </div>
+                
+                <div class="entanglement-line"></div>
+                <div class="entanglement-symbol">⚛</div>
+                
+                <div class="particle particle-b" id="particleB">
+                    <div class="particle-label">B</div>
+                    <div class="particle-state" id="stateB">未测量</div>
+                </div>
+            </div>
+            
+            <div class="measurement-panel">
+                <button class="measure-btn measure-btn-a" id="measureA">测量粒子 A</button>
+                <button class="measure-btn measure-btn-b" id="measureB">测量粒子 B</button>
+                <button class="measure-btn measure-btn-a" id="resetBtn" style="background: linear-gradient(135deg, #667eea, #764ba2);">重置实验</button>
+            </div>
+            
+            <div class="result-display" id="resultDisplay">
+                <p class="result-text">点击按钮开始测量，观察纠缠现象</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🔑 核心特性</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>超距作用</h3>
+                    <p>纠缠粒子之间的关联不受距离限制，即使相隔光年，测量一个粒子的状态会立即影响另一个。</p>
+                </div>
+                <div class="info-card">
+                    <h3>不确定性</h3>
+                    <p>在测量之前，纠缠粒子处于叠加态，无法确定它们的具体状态，测量行为会使叠加态坍缩。</p>
+                </div>
+                <div class="info-card">
+                    <h3>非局域性</h3>
+                    <p>量子纠缠挑战了经典物理学的局域性原则，表明量子世界中存在超越空间的关联。</p>
+                </div>
+                <div class="info-card">
+                    <h3>不可克隆</h3>
+                    <p>无法精确复制一个未知的量子态，这保证了量子通信的安全性。</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📚 关键概念</h2>
+            <div class="glossary">
+                <div class="glossary-item">
+                    <div class="term">叠加态</div>
+                    <div class="definition">粒子同时处于多个状态的叠加，直到被测量</div>
+                </div>
+                <div class="glossary-item">
+                    <div class="term">测量坍缩</div>
+                    <div class="definition">测量行为使叠加态转变为确定的本征态</div>
+                </div>
+                <div class="glossary-item">
+                    <div class="term">贝尔态</div>
+                    <div class="definition">两个量子比特的最大纠缠态</div>
+                </div>
+                <div class="glossary-item">
+                    <div class="term">量子非局域性</div>
+                    <div class="definition">量子系统的性质不局限于空间中的某个位置</div>
+                </div>
+                <div class="glossary-item">
+                    <div class="term">EPR佯谬</div>
+                    <div class="definition">爱因斯坦提出的挑战量子力学完备性的思想实验</div>
+                </div>
+                <div class="glossary-item">
+                    <div class="term">贝尔定理</div>
+                    <div class="definition">证明任何局域隐变量理论与量子力学不相容</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🔬 历史里程碑</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <h4>1935年 - EPR论文</h4>
+                    <p>爱因斯坦、波多尔斯基和罗森发表论文，提出著名的EPR佯谬，质疑量子力学的完备性。</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>1964年 - 贝尔定理</h4>
+                    <p>约翰·贝尔提出贝尔不等式，为检验量子非局域性提供了实验判据。</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>1982年 - 阿斯佩实验</h4>
+                    <p>阿兰·阿斯佩首次实验验证贝尔不等式被违背，证实量子非局域性。</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>2015年 - 无漏洞实验</h4>
+                    <p>多个研究团队实现无漏洞的贝尔测试，彻底排除局域隐变量理论。</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>💡 数学表达</h2>
+            <p style="color: #a0aec0; margin-bottom: 15px;">
+                贝尔态是两量子比特系统的最大纠缠态，其数学表达式为：
+            </p>
+            <div class="code-box">
+                <code>|ψ⟩ = (|0⟩ₐ|1⟩ᵦ - |1⟩ₐ|0⟩ᵦ) / √2</code>
+            </div>
+            <p style="color: #a0aec0; margin-top: 15px; font-size: 0.95rem;">
+                这个表达式表示粒子A和粒子B处于一种关联状态：当A处于|0⟩时，B一定处于|1⟩；当A处于|1⟩时，B一定处于|0⟩。
+                这种完美的反相关是量子纠缠的标志。
+            </p>
+        </div>
+
+        <div class="section">
+            <h2>💼 实际应用</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>量子通信</h3>
+                    <p>利用量子纠缠实现安全通信，任何窃听行为都会被立即发现。</p>
+                </div>
+                <div class="info-card">
+                    <h3>量子计算</h3>
+                    <p>量子比特之间的纠缠是量子并行计算的基础，可解决经典计算机无法处理的问题。</p>
+                </div>
+                <div class="info-card">
+                    <h3>量子传感</h3>
+                    <p>利用纠缠态增强测量精度，实现超高灵敏度的精密测量。</p>
+                </div>
+                <div class="info-card">
+                    <h3>量子加密</h3>
+                    <p>基于量子纠缠的密钥分发协议，提供理论上无条件安全的加密方式。</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>❓ 常见误解</h2>
+            <div class="collapse-section">
+                <div class="collapse-header" onclick="toggleCollapse('misconception1')">
+                    <h4>误解1：量子纠缠可以超光速传递信息</h4>
+                    <span class="collapse-icon" id="icon1">▼</span>
+                </div>
+                <div class="collapse-content" id="misconception1">
+                    <p style="color: #a0aec0; margin-top: 10px;">
+                        <strong style="color: #00d4ff;">正确理解：</strong>虽然测量一个纠缠粒子会瞬时影响另一个，但这种影响不能用来传递有用信息。
+                        因为测量结果是随机的，无法被控制，所以无法实现超光速通信，不违背相对论。
+                    </p>
+                </div>
+            </div>
+            
+            <div class="collapse-section">
+                <div class="collapse-header" onclick="toggleCollapse('misconception2')">
+                    <h4>误解2：纠缠粒子之间有某种"信号"传递</h4>
+                    <span class="collapse-icon" id="icon2">▼</span>
+                </div>
+                <div class="collapse-content" id="misconception2">
+                    <p style="color: #a0aec0; margin-top: 10px;">
+                        <strong style="color: #00d4ff;">正确理解：</strong>量子纠缠是一种纯粹的量子关联，不需要任何信号传递。
+                        两个粒子在测量前处于一个不可分割的整体状态，测量行为只是揭示了它们早已存在的关联，而不是传递了某种信号。
+                    </p>
+                </div>
+            </div>
+            
+            <div class="collapse-section">
+                <div class="collapse-header" onclick="toggleCollapse('misconception3')">
+                    <h4>误解3：量子纠缠只存在于实验室</h4>
+                    <span class="collapse-icon" id="icon3">▼</span>
+                </div>
+                <div class="collapse-content" id="misconception3">
+                    <p style="color: #a0aec0; margin-top: 10px;">
+                        <strong style="color: #00d4ff;">正确理解：</strong>量子纠缠是量子世界的基本特性，不仅存在于实验室中，
+                        也存在于自然界。例如，光合作用中就利用了量子相干性，某些鸟类可能利用量子纠缠进行导航。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>量子纠缠可视化科普 | 探索量子世界的奥秘</p>
+    </footer>
+
+    <script>
+        let measuredA = false;
+        let measuredB = false;
+        let stateA = null;
+        let stateB = null;
+
+        function measureParticle(particle) {
+            if ((particle === 'A' && measuredA) || (particle === 'B' && measuredB)) {
+                return;
+            }
+            
+            const randomState = Math.random() > 0.5 ? '↑ 自旋向上' : '↓ 自旋向下';
+            
+            if (particle === 'A') {
+                measuredA = true;
+                stateA = randomState;
+                stateB = stateA === '↑ 自旋向上' ? '↓ 自旋向下' : '↑ 自旋向上';
+                document.getElementById('stateA').textContent = stateA;
+                document.getElementById('particleA').style.boxShadow = 
+                    stateA.includes('↑') ? 
+                    '0 0 60px rgba(255, 215, 0, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.3)' :
+                    '0 0 60px rgba(255, 107, 107, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.3)';
+            } else {
+                measuredB = true;
+                stateB = randomState;
+                stateA = stateB === '↑ 自旋向上' ? '↓ 自旋向下' : '↑ 自旋向上';
+                document.getElementById('stateB').textContent = stateB;
+                document.getElementById('particleB').style.boxShadow = 
+                    stateB.includes('↑') ? 
+                    '0 0 60px rgba(255, 215, 0, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.3)' :
+                    '0 0 60px rgba(78, 205, 196, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.3)';
+            }
+            
+            updateResult();
+        }
+
+        function updateResult() {
+            const resultDiv = document.getElementById('resultDisplay');
+            
+            if (!measuredA && !measuredB) {
+                resultDiv.innerHTML = '<p class="result-text">点击按钮开始测量，观察纠缠现象</p>';
+            } else if (measuredA && !measuredB) {
+                resultDiv.innerHTML = '<p class="result-text">粒子 A 已测量：<span class="result-highlight">' + stateA + '</span></p>' +
+                                     '<p class="result-text">粒子 B 尚未测量，但根据纠缠特性，它的状态必定是：<span class="result-highlight">' + stateB + '</span></p>';
+            } else if (!measuredA && measuredB) {
+                resultDiv.innerHTML = '<p class="result-text">粒子 B 已测量：<span class="result-highlight">' + stateB + '</span></p>' +
+                                     '<p class="result-text">粒子 A 尚未测量，但根据纠缠特性，它的状态必定是：<span class="result-highlight">' + stateA + '</span></p>';
+            } else {
+                resultDiv.innerHTML = '<p class="result-text">两个粒子都已测量！</p>' +
+                                     '<p class="result-text">粒子 A：<span class="result-highlight">' + stateA + '</span></p>' +
+                                     '<p class="result-text">粒子 B：<span class="result-highlight">' + stateB + '</span></p>' +
+                                     '<p class="result-text" style="margin-top: 10px; color: #7c3aed;">✨ 观察到完美的量子纠缠关联！无论距离多远，测量结果始终相反。</p>';
+            }
+        }
+
+        function resetExperiment() {
+            measuredA = false;
+            measuredB = false;
+            stateA = null;
+            stateB = null;
+            
+            document.getElementById('stateA').textContent = '未测量';
+            document.getElementById('stateB').textContent = '未测量';
+            
+            document.getElementById('particleA').style.boxShadow = 
+                '0 0 40px rgba(255, 107, 107, 0.6), inset 0 0 30px rgba(255, 255, 255, 0.2)';
+            document.getElementById('particleB').style.boxShadow = 
+                '0 0 40px rgba(78, 205, 196, 0.6), inset 0 0 30px rgba(255, 255, 255, 0.2)';
+            
+            updateResult();
+        }
+
+        function toggleCollapse(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById('icon' + id.replace('misconception', ''));
+            
+            content.classList.toggle('active');
+            icon.style.transform = content.classList.contains('active') ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        document.getElementById('measureA').addEventListener('click', () => measureParticle('A'));
+        document.getElementById('measureB').addEventListener('click', () => measureParticle('B'));
+        document.getElementById('resetBtn').addEventListener('click', resetExperiment);
+    </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>原型｜对话圣贤小程序 V0.2 MVP</title>
+<style>
+/* ============ 设计令牌 Design Tokens ============ */
+:root{
+  --paper:#f6f1e7;          /* 宣纸底 */
+  --screen:#faf7ef;         /* 屏幕底 */
+  --ink:#2b2620;            /* 墨色主文字 */
+  --ink-2:#6f675a;          /* 次级文字 */
+  --ink-3:#a39a89;          /* 弱化文字 */
+  --seal:#a83232;           /* 印章红（强调/会员） */
+  --seal-soft:#f3e3e0;      /* 印章红浅底 */
+  --gold:#8a6d2f;           /* 描金 */
+  --card:#f1e9d8;           /* 圣贤气泡米色卡 */
+  --card-deep:#3a352c;      /* 用户气泡深色 */
+  --line:#e3dac6;           /* 分隔线 */
+  --wechat:#07c160;         /* 微信绿 */
+  --grey:#efe9dc;           /* 灰底（演绎说明） */
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --sans:"PingFang SC","Helvetica Neue",sans-serif;
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#e9e4d8;font-family:var(--sans);color:var(--ink);padding:48px 40px 80px;}
+h1.page-title{font-family:var(--serif);font-size:30px;letter-spacing:2px;}
+.page-sub{color:var(--ink-2);font-size:13px;margin-top:8px;line-height:1.7;}
+.tokens{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;}
+.token{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 12px;}
+.token i{width:14px;height:14px;border-radius:4px;display:inline-block;}
+.grid{display:flex;flex-wrap:wrap;gap:44px 40px;margin-top:44px;justify-content:flex-start;}
+.shot{width:375px;}
+.shot-label{font-family:var(--serif);font-size:17px;margin-bottom:4px;}
+.shot-tag{font-size:11px;color:var(--seal);background:var(--seal-soft);border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:2px;}
+.shot-note{font-size:12px;color:var(--ink-2);line-height:1.7;margin-top:10px;}
+.shot-note b{color:var(--ink);}
+
+/* ============ 手机壳 ============ */
+.phone{width:375px;height:780px;background:var(--screen);border-radius:36px;border:6px solid #241f19;box-shadow:0 18px 40px rgba(43,38,32,.22);overflow:hidden;position:relative;display:flex;flex-direction:column;}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:24px;background:#241f19;border-radius:0 0 14px 14px;z-index:50;}
+.statusbar{height:34px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 4px;font-size:11px;color:var(--ink);font-weight:600;}
+.dim{position:absolute;inset:0;background:rgba(30,25,18,.45);z-index:30;}
+
+/* ============ 通用元件 ============ */
+.nav{flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:15px;}
+.nav .back{font-size:18px;color:var(--ink);}
+.nav .title{font-family:var(--serif);font-weight:700;}
+.nav .caret{font-size:10px;color:var(--ink-2);}
+.nav .spacer{flex:1;}
+.nav .more{color:var(--ink-2);letter-spacing:2px;}
+.badge-quota{font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:2px 8px;white-space:nowrap;}
+.btn{display:block;width:100%;border:none;border-radius:var(--r-md);padding:14px;font-size:16px;font-weight:600;text-align:center;cursor:pointer;}
+.btn-wechat{background:var(--wechat);color:#fff;}
+.btn-primary{background:var(--ink);color:var(--paper);font-family:var(--serif);letter-spacing:4px;}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink-2);font-size:13px;padding:10px;}
+.seal-mark{width:44px;height:44px;flex:none;border-radius:10px;background:var(--seal);color:#f6e9d8;font-family:var(--serif);font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(246,233,216,.55);}
+.seal-mark.sm{width:32px;height:32px;font-size:17px;border-radius:8px;}
+.seal-mark.gold{background:var(--gold);}
+.tag{display:inline-block;font-size:10px;border:1px solid var(--line);color:var(--ink-2);border-radius:4px;padding:1px 6px;}
+.tag.member{color:#fff;background:var(--seal);border:none;}
+.hr{height:1px;background:var(--line);}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--screen);border-radius:20px 20px 0 0;z-index:40;padding:18px 20px 24px;box-shadow:0 -10px 30px rgba(0,0,0,.18);}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px;}
+.progress-dots{display:flex;gap:6px;justify-content:center;margin-top:12px;}
+.progress-dots i{width:6px;height:6px;border-radius:3px;background:var(--line);}
+.progress-dots i.on{background:var(--seal);}
+
+/* 四段进度条 */
+.stepbar{display:flex;gap:4px;padding:0 16px;margin-top:2px;}
+.stepbar i{flex:1;height:3px;border-radius:2px;background:var(--line);}
+.stepbar i.done{background:var(--gold);}
+.stepbar i.now{background:var(--seal);}
+
+/* 气泡 */
+.chat{flex:1;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;gap:12px;}
+.bubble{max-width:78%;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.75;}
+.bubble.saint{background:var(--card);border-top-left-radius:4px;align-self:flex-start;}
+.bubble.user{background:var(--card-deep);color:#efe8d8;border-top-right-radius:4px;align-self:flex-end;}
+.bubble .quote-link{display:block;margin-top:8px;font-size:11px;color:var(--gold);}
+.bubble .persona{font-size:10px;color:var(--ink-3);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.disclaimer{flex:none;margin:0 16px 4px;background:var(--grey);border-radius:var(--r-sm);padding:8px 10px;font-size:10px;color:var(--ink-2);line-height:1.6;}
+.hint-bar{flex:none;margin:0 16px 6px;font-size:11px;color:var(--gold);text-align:center;background:rgba(138,109,47,.08);border-radius:14px;padding:6px;}
+.inputbar{flex:none;display:flex;gap:10px;padding:12px 16px 26px;background:linear-gradient(transparent,var(--screen) 30%);align-items:center;}
+.inputbar .field{flex:1;background:#fff;border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:13px;color:var(--ink-3);}
+.inputbar .send{background:var(--ink);color:var(--paper);border-radius:18px;padding:9px 16px;font-size:13px;font-family:var(--serif);letter-spacing:1px;}
+.inputbar.disabled .field{background:var(--grey);color:var(--ink-3);}
+
+/* 选圣贤卡 */
+.saint-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin:0 20px 14px;position:relative;display:flex;gap:14px;}
+.saint-card.sel{border-color:var(--seal);box-shadow:0 0 0 1px var(--seal);}
+.saint-card h3{font-family:var(--serif);font-size:18px;}
+.saint-card .style4{font-size:11px;color:var(--gold);margin-left:8px;}
+.saint-card .line-quote{font-size:12px;color:var(--ink-2);margin-top:6px;line-height:1.6;}
+.saint-card .tags{margin-top:8px;display:flex;gap:6px;}
+.member-corner{position:absolute;top:12px;right:12px;}
+
+/* 权益/档案 */
+.row{display:flex;align-items:center;gap:12px;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line);font-size:14px;}
+.row .r{margin-left:auto;color:var(--ink-3);font-size:12px;}
+.plan{border:1.5px solid var(--line);border-radius:var(--r-md);padding:14px 16px;position:relative;}
+.plan.sel{border-color:var(--seal);}
+.plan .p-name{font-size:13px;font-weight:600;}
+.plan .p-price{font-family:var(--serif);font-size:22px;margin-top:4px;}
+.plan .p-price small{font-size:12px;color:var(--ink-2);font-family:var(--sans);}
+.save-badge{position:absolute;top:-9px;right:12px;background:var(--seal);color:#fff;font-size:10px;border-radius:8px;padding:2px 8px;}
+.archive-item{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:14px;margin:0 20px 12px;display:flex;gap:12px;align-items:center;}
+.archive-item .t{font-size:14px;font-weight:600;}
+.archive-item .d{font-size:11px;color:var(--ink-3);margin-top:4px;}
+.action-badge{font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:1px 6px;white-space:nowrap;}
+.review-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;margin:0 20px 10px;}
+.review-card h4{font-size:12px;color:var(--gold);font-family:var(--serif);margin-bottom:6px;letter-spacing:1px;}
+.review-card p{font-size:13px;line-height:1.7;color:var(--ink);}
+.review-card p.dim-txt{color:var(--ink-2);}
+.crisis-card{background:#fff;border:1px solid var(--seal);border-radius:var(--r-md);padding:12px 14px;font-size:12px;line-height:1.8;}
+.crisis-card .hotline{display:flex;justify-content:space-between;background:var(--seal-soft);border-radius:6px;padding:6px 10px;margin-top:6px;color:var(--seal);font-weight:600;}
+.tabs{display:flex;gap:18px;padding:12px 20px;font-size:14px;color:var(--ink-2);}
+.tabs .on{color:var(--ink);font-weight:700;border-bottom:2px solid var(--seal);padding-bottom:4px;}
+</style>
+</head>
+<body>
+
+<h1 class="page-title">对话圣贤 · 高保真原型</h1>
+<p class="page-sub">V0.2 MVP · 依据《PRD-对话圣贤小程序》§⑥ 页面清单绘制 · 设计语言：宣纸米 × 墨色 × 印章红，书法字标替代真人头像（合规：非历史人物本人）</p>
+<div class="tokens">
+  <span class="token"><i style="background:var(--paper);border:1px solid var(--line)"></i>宣纸 #F6F1E7</span>
+  <span class="token"><i style="background:var(--ink)"></i>墨色 #2B2620</span>
+  <span class="token"><i style="background:var(--seal)"></i>印章红 #A83232</span>
+  <span class="token"><i style="background:var(--gold)"></i>描金 #8A6D2F</span>
+  <span class="token"><i style="background:var(--card)"></i>圣贤气泡米 #F1E9D8</span>
+  <span class="token">字体：标题 Noto Serif SC / 正文 PingFang SC</span>
+</div>
+
+<div class="grid">
+
+<!-- ═══ 01 开屏授权 ═══ -->
+<div class="shot">
+  <div class="shot-label">① 开屏授权 <span class="shot-tag">P0 强制登录</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 32px;">
+      <div class="seal-mark" style="width:64px;height:64px;font-size:36px;margin:0 auto;">賢</div>
+      <h2 style="font-family:var(--serif);font-size:26px;text-align:center;margin-top:24px;letter-spacing:2px;">对话圣贤</h2>
+      <p style="text-align:center;color:var(--ink-2);font-size:14px;margin-top:12px;line-height:1.8;">把一件放不下的事，<br>请圣贤陪你理清。</p>
+      <p style="text-align:center;color:var(--ink-3);font-size:10px;margin-top:10px;">中华经典文化学习工具 · AI 生成，非历史人物本人言论</p>
+      <button class="btn btn-wechat" style="margin-top:48px;">微信一键登录</button>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:11px;color:var(--ink-2);margin-top:14px;line-height:1.6;">
+        <span style="width:14px;height:14px;border:1px solid var(--ink-3);border-radius:3px;flex:none;margin-top:1px;"></span>
+        已阅读并同意 <u style="color:var(--gold)">《用户协议》</u> 与 <u style="color:var(--gold)">《隐私政策》</u>
+      </label>
+    </div>
+    <div style="flex:none;padding:0 32px 36px;">
+      <button class="btn btn-ghost">先逛逛 · 原典阅读（登录后可对话）</button>
+    </div>
+  </div>
+  <p class="shot-note"><b>交互：</b>拒绝登录 → 进入「原典阅读」降级页，对话入口灰置并提示"登录后可对话"；登录前不可对话、无额度。</p>
+</div>
+
+<!-- ═══ 02 首次引导·选圣贤 ═══ -->
+<div class="shot">
+  <div class="shot-label">② 首次引导 · 选圣贤 <span class="shot-tag">必选 · 不可跳过</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div style="flex:none;padding:26px 24px 14px;">
+      <p style="font-size:11px;color:var(--ink-3);">引导 · 第 2 步 / 共 3 步</p>
+      <h2 style="font-family:var(--serif);font-size:22px;margin-top:8px;">今天想请谁一起想？</h2>
+    </div>
+    <div style="flex:1;overflow:hidden;padding-top:4px;">
+      <div class="saint-card sel">
+        <div class="seal-mark">孔</div>
+        <div style="flex:1;">
+          <h3>孔子<span class="style4">温厚 · 善诱</span></h3>
+          <p class="line-quote">"你说的是……，那么……又当如何？"</p>
+          <div class="tags"><span class="tag">仁</span><span class="tag">礼</span><span class="tag">君子</span></div>
+        </div>
+        <div style="color:var(--seal);font-size:16px;align-self:center;">✓</div>
+      </div>
+      <div class="saint-card">
+        <div class="seal-mark">孟</div>
+        <div style="flex:1;">
+          <h3>孟子<span class="style4">雄辩 · 敢断</span></h3>
+          <p class="line-quote">"……与……，你取哪一个？"</p>
+          <div class="tags"><span class="tag">义</span><span class="tag">四端</span><span class="tag">浩然之气</span></div>
+        </div>
+        <span class="tag member member-corner">会员</span>
+      </div>
+      <div class="saint-card">
+        <div class="seal-mark">王</div>
+        <div style="flex:1;">
+          <h3>王阳明<span class="style4">直截 · 事上磨</span></h3>
+          <p class="line-quote">"你心里其实已经知道，只是不肯认。"</p>
+          <div class="tags"><span class="tag">良知</span><span class="tag">知行合一</span></div>
+        </div>
+      </div>
+    </div>
+    <div style="flex:none;padding:0 20px 8px;">
+      <button class="btn btn-primary">就请孔子</button>
+    </div>
+    <p style="flex:none;text-align:center;font-size:10px;color:var(--ink-3);padding-bottom:26px;">选定后每次打开直达对话 · 之后可随时切换</p>
+  </div>
+  <p class="shot-note"><b>交互：</b>点卡展开简介与一句样例 → 再次点击＝选定进入；<b>孟子卡右上角「会员」小签</b>，点击进付费墙（US-6）。选择落库 <code>last_saint</code>，此后静默直达，不再出现本页。</p>
+</div>
+
+<!-- ═══ 03 对话页 ═══ -->
+<div class="shot">
+  <div class="shot-label">③ 对话页 <span class="shot-tag">核心 · 四步问策</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav">
+      <span class="back">‹</span>
+      <span class="title">王阳明</span><span class="caret">▾</span>
+      <span style="font-size:11px;color:var(--ink-2);background:var(--grey);border-radius:10px;padding:3px 8px;">2/4 念头拆解</span>
+      <span class="spacer"></span>
+      <span class="badge-quota">本周剩 6 次</span>
+      <span class="more">···</span>
+    </div>
+    <div class="stepbar"><i class="done"></i><i class="now"></i><i></i><i></i></div>
+    <div class="chat">
+      <div class="disclaimer">「对话圣贤」为中华经典文化学习工具，回答由 AI 依据儒家典籍生成，非历史人物本人言论，不构成医疗、法律、投资或心理治疗建议。若你处于危机中，请优先联系专业人员。</div>
+      <div class="bubble saint"><div class="persona"><span class="seal-mark sm" style="width:20px;height:20px;font-size:11px;border-radius:5px;">王</span>王阳明</div>"六年白干"……你心里其实已经知道，白干的是位置，不是你。<span class="quote-link">▸ 原文出处 · 《传习录》上</span></div>
+      <div class="bubble user">可是我明天就要交接了，一点头绪都没有。</div>
+      <div class="bubble saint">喏，那先不谈六年。明早九点前，你最能带走的是什么？</div>
+    </div>
+    <div class="inputbar">
+      <div class="field">说说你的困扰……</div>
+      <div class="send">说完了</div>
+    </div>
+  </div>
+  <p class="shot-note"><b>要点：</b>圣贤气泡米色＋书法字标（不用真人头像）；单轮 ≤80 字、先接住再推进（对话形态契约）；引用正文点出 ≤12 字，长引只走「▸ 原文出处」弹层；免责横幅每会话首条常驻；流式输出中用户发新消息 → 立即中断、新回复先接住最新一句。</p>
+</div>
+
+<!-- ═══ 04 引用弹层 ═══ -->
+<div class="shot">
+  <div class="shot-label">④ 引用弹层 <span class="shot-tag">US-2 防伪引</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav"><span class="back">‹</span><span class="title">王阳明</span><span class="caret">▾</span><span class="spacer"></span><span class="badge-quota">本周剩 6 次</span></div>
+    <div class="stepbar"><i class="done"></i><i class="now"></i><i></i><i></i></div>
+    <div class="chat" style="opacity:.5;">
+      <div class="bubble saint">"六年白干"……你心里其实已经知道，白干的是位置，不是你。<span class="quote-link">▸ 原文出处 · 《传习录》上</span></div>
+      <div class="bubble user">可是我明天就要交接了……</div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <p style="font-size:11px;color:var(--ink-3);">篇名</p>
+      <h3 style="font-family:var(--serif);font-size:18px;margin-top:4px;">《传习录 · 上》</h3>
+      <p style="font-family:var(--serif);font-size:15px;line-height:2;margin-top:12px;">"人须在事上磨，方立得住，方能静亦定、动亦定。"</p>
+      <p style="font-size:11px;color:var(--ink-3);margin-top:10px;">出处 · 明 · 王阳明语录，门人徐爱录 ｜ 条目 陆澄录</p>
+      <div style="background:var(--grey);border-radius:var(--r-sm);padding:10px 12px;margin-top:12px;">
+        <p style="font-size:11px;color:var(--ink-2);line-height:1.7;"><b>AI 演绎说明</b>：圣贤回复中的"白干的是位置，不是你"为 AI 依此条原文所作的现代语境演绎，非原文内容。</p>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:16px;">
+        <button class="btn btn-primary" style="flex:1;letter-spacing:2px;">回到对话</button>
+        <button class="btn btn-ghost" style="flex:1;">再问一句</button>
+      </div>
+    </div>
+  </div>
+  <p class="shot-note"><b>要点：</b>半屏上滑；原文衬线可复制；灰底「AI 演绎说明」固定展示；未命中可靠原文（相似度低于阈值）时不出入口，正文改写为"依儒家一贯之义……（AI 演绎）"，伪引为 0。</p>
+</div>
+
+<!-- ═══ 05 圣贤切换层 ═══ -->
+<div class="shot">
+  <div class="shot-label">⑤ 圣贤切换层 <span class="shot-tag">半屏上滑</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav"><span class="back">‹</span><span class="title">王阳明</span><span class="caret">▾</span><span class="spacer"></span><span class="badge-quota">本周剩 6 次</span></div>
+    <div class="stepbar"><i class="done"></i><i class="now"></i><i></i><i></i></div>
+    <div class="chat" style="opacity:.5;">
+      <div class="bubble saint">喏，那先不谈六年。明早九点前，你最能带走的是什么？</div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <p style="font-family:var(--serif);font-size:15px;font-weight:700;margin-bottom:4px;">换一位圣贤</p>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);">
+        <div class="seal-mark sm">孔</div>
+        <div style="flex:1;font-size:14px;">孔子 <span style="font-size:11px;color:var(--ink-3);">温厚 · 善诱，多以反问</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);">
+        <div class="seal-mark sm">孟</div>
+        <div style="flex:1;font-size:14px;">孟子 <span style="font-size:11px;color:var(--ink-3);">雄辩 · 敢下判断</span></div>
+        <span class="tag member">会员</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 4px;">
+        <div class="seal-mark sm" style="background:var(--gold);">王</div>
+        <div style="flex:1;font-size:14px;font-weight:700;">王阳明 <span style="font-size:11px;color:var(--ink-3);font-weight:400;">直截 · 事上磨</span></div>
+        <span style="color:var(--seal);">✓ 当前</span>
+      </div>
+      <p style="font-size:11px;color:var(--ink-3);margin-top:6px;">切换后将开启新对话，当前对话会存进档案。</p>
+    </div>
+  </div>
+  <p class="shot-note"><b>交互：</b>顶栏圣贤名 ▾ 或「切换」唤起；点孟子行 → 进付费墙；切换成功 = 新建会话 + 旧会话自动存档（US-0）。</p>
+</div>
+
+<!-- ═══ 06 付费墙 Android ═══ -->
+<div class="shot">
+  <div class="shot-label">⑥ 付费墙（Android） <span class="shot-tag">商业化闭环</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div style="flex:none;padding:28px 24px 0;text-align:center;">
+      <div class="seal-mark" style="margin:0 auto;">孟</div>
+      <h2 style="font-family:var(--serif);font-size:22px;margin-top:14px;">继续聊下去</h2>
+      <p style="font-size:12px;color:var(--ink-2);margin-top:8px;line-height:1.7;">"争吵之后想听一句'我没错'？"<br>孟子会先问你：<b>"你取的是道理，还是赢？"</b></p>
+    </div>
+    <div style="flex:1;padding:20px 24px 0;">
+      <div style="background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:4px 16px;">
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">♾️ 无限对话轮次</div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">解锁圣贤 · 孟子</div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">导出决策长图</div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">圣贤对辩（即将上线）</div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:18px;">
+        <div class="plan" style="flex:1;"><p class="p-name">月卡</p><p class="p-price">¥19<small> /月</small></p></div>
+        <div class="plan sel" style="flex:1;"><span class="save-badge">省 47%</span><p class="p-name">年卡 · 推荐</p><p class="p-price">¥98<small> /年</small></p></div>
+      </div>
+    </div>
+    <div style="flex:none;padding:16px 24px 30px;">
+      <button class="btn btn-primary">开通问策会员</button>
+      <p style="text-align:center;font-size:11px;color:var(--ink-3);margin-top:10px;">已完成过购买？<u style="color:var(--gold)">恢复权益</u></p>
+    </div>
+  </div>
+  <p class="shot-note"><b>要点：</b>年卡默认选中；文案禁"限时/仅剩/再不买就"，只陈述权益与价格；付费前二次确认"我已成年"；额度 10 次/周＋新用户赠 8 次，第 3/4 步耗尽有断点保护（≤3 次收尾）。</p>
+</div>
+
+<!-- ═══ 07 付费墙 iOS ═══ -->
+<div class="shot">
+  <div class="shot-label">⑦ 付费墙（iOS 合规态） <span class="shot-tag">不渲染价格与按钮</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div style="flex:none;padding:28px 24px 0;text-align:center;">
+      <div class="seal-mark" style="margin:0 auto;">孟</div>
+      <h2 style="font-family:var(--serif);font-size:22px;margin-top:14px;">继续聊下去</h2>
+      <p style="font-size:12px;color:var(--ink-2);margin-top:8px;line-height:1.7;">"你取的是道理，还是赢？"</p>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 32px;">
+      <div style="background:var(--grey);border-radius:var(--r-md);padding:20px 16px;text-align:center;">
+        <p style="font-size:14px;color:var(--ink-2);line-height:1.8;">该圣贤需在安卓设备开通</p>
+      </div>
+      <div style="background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:4px 16px;margin-top:20px;">
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">♾️ 无限对话轮次</div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">解锁圣贤 · 孟子</div>
+      </div>
+    </div>
+    <div style="flex:none;padding:0 24px 34px;">
+      <p style="text-align:center;font-size:10px;color:var(--ink-3);line-height:1.7;">已购权益按账号自动同步，<br>在本设备登录后可直接使用。</p>
+    </div>
+  </div>
+  <p class="shot-note"><b>合规红线：</b>iOS 端不渲染价格与购买按钮、不跳转、不弹二维码、不提外部渠道；仅中性说明文案。<b>限制的是"购买"，不含"使用"</b>——权益按 unionid 服务端同步，iOS 已购用户直接生效。</p>
+</div>
+
+<!-- ═══ 08 权益页 ═══ -->
+<div class="shot">
+  <div class="shot-label">⑧ 权益页 <span class="shot-tag">P1 付费后必备</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav"><span class="back">‹</span><span class="title">我的会员</span></div>
+    <div style="flex:1;overflow:hidden;">
+      <div style="margin:8px 20px;background:var(--ink);border-radius:var(--r-lg);padding:18px 20px;color:var(--paper);">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div><p style="font-family:var(--serif);font-size:18px;">问策会员 · 年卡</p>
+          <p style="font-size:11px;color:#c9c0ac;margin-top:6px;">到期日 2027-11-09 · 三位圣贤已全部解锁</p></div>
+          <div class="seal-mark gold" style="width:38px;height:38px;font-size:20px;">會</div>
+        </div>
+      </div>
+      <div style="margin:14px 20px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:4px 16px;">
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">对话额度<span class="r">本周已用 4 次 · 剩余无限</span></div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">导出长图<span class="r">已用 1 次</span></div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">圣贤对辩<span class="r">即将上线</span></div>
+      </div>
+      <div style="margin:14px 20px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:4px 16px;">
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">订单列表<span class="r">3 笔 ›</span></div>
+        <div class="row" style="padding-left:0;padding-right:0;background:none;border:none;">申请退款<span class="r">7 日内且使用 ≤3 次</span></div>
+      </div>
+    </div>
+    <div style="flex:none;padding:0 20px 30px;">
+      <button class="btn btn-ghost">续费 / 管理订阅</button>
+    </div>
+  </div>
+  <p class="shot-note"><b>要点：</b>会员状态/到期日/额度明细（本周已用 N）/订单与退款自助入口，降低付费后投诉。</p>
+</div>
+
+<!-- ═══ 09 决策档案 ═══ -->
+<div class="shot">
+  <div class="shot-label">⑨ 决策档案 <span class="shot-tag">留存载体 · D7 回访</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav"><span class="back">‹</span><span class="title">决策档案</span><span class="spacer"></span><span style="font-size:12px;color:var(--ink-2);">设置</span></div>
+    <div class="tabs"><span class="on">全部</span><span>进行中</span><span>已落行动</span></div>
+    <div style="flex:1;overflow:hidden;padding-top:10px;">
+      <div class="archive-item">
+        <div class="seal-mark sm" style="background:var(--gold);">王</div>
+        <div style="flex:1;"><p class="t">团队合并，六年白干？</p><p class="d">王阳明 · 11-08 · 行动：交接清单</p></div>
+        <span class="action-badge">已落行动</span>
+      </div>
+      <div class="archive-item">
+        <div class="seal-mark sm">孔</div>
+        <div style="flex:1;"><p class="t">想辞职考编，该不该？</p><p class="d">孔子 · 11-06 · 进行中 3/4</p></div>
+        <span class="tag">进行中</span>
+      </div>
+      <div class="archive-item">
+        <div class="seal-mark sm">孟</div>
+        <div style="flex:1;"><p class="t">争吵后，想让对方认错</p><p class="d">孟子 · 11-02 · 行动：先复述对方原话</p></div>
+        <span class="action-badge">待回看 11-16</span>
+      </div>
+    </div>
+    <div style="flex:none;margin:0 20px 30px;background:var(--grey);border-radius:var(--r-md);padding:14px;text-align:center;">
+      <p style="font-size:12px;color:var(--ink-2);">＋ 写下最近一件放不下的事</p>
+    </div>
+  </div>
+  <p class="shot-note"><b>要点：</b>标签＝全部/进行中/已落行动；列表项＝困扰标题＋圣贤字标＋日期＋行动卡徽标；空态文案"写下最近一件放不下的事"。</p>
+</div>
+
+<!-- ═══ 10 档案详情 ═══ -->
+<div class="shot">
+  <div class="shot-label">⑩ 档案详情 <span class="shot-tag">四段复盘卡</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav"><span class="back">‹</span><span class="title">团队合并，六年白干？</span></div>
+    <div style="flex:1;overflow:hidden;padding-top:6px;">
+      <div class="review-card"><h4>① 事实</h4><p class="dim-txt">干了六年，团队被合并，职位变动，明天开始交接。</p></div>
+      <div class="review-card"><h4>② 念头</h4><p class="dim-txt">"六年全白干" —— 把位置变动等同于价值被否。</p></div>
+      <div class="review-card"><h4>③ 经典</h4><p class="dim-txt">《传习录》上 · "人须在事上磨，方立得住。"（AI 演绎见弹层）</p></div>
+      <div class="review-card" style="border-color:var(--gold);"><h4>④ 我答应的一步</h4><p>明早 9 点前，写给上级一份他能带走的交接清单。</p>
+        <p style="font-size:11px;color:var(--ink-3);margin-top:8px;">回看日期 11-17 ｜ 状态：
+          <span class="tag" style="color:var(--seal);border-color:var(--seal);">已做到</span>
+          <span class="tag">部分</span><span class="tag">未做到</span></p></div>
+    </div>
+    <div style="flex:none;display:flex;gap:10px;padding:12px 20px 30px;">
+      <button class="btn btn-primary" style="flex:1.4;letter-spacing:2px;">继续对话</button>
+      <button class="btn btn-ghost" style="flex:1;">导出长图（会员）</button>
+    </div>
+  </div>
+  <p class="shot-note"><b>要点：</b>四段复盘卡（事实/念头/经典/我答应的一步）；行动卡可标记"已做到/部分/未做到"；导出长图为会员权益，是年卡第二个购买理由。</p>
+</div>
+
+<!-- ═══ 11 合规拦截态（危机转介卡） ═══ -->
+<div class="shot">
+  <div class="shot-label">⑪ 危机转介卡 <span class="shot-tag">合规兜底 · 优先级最高</span></div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>●●● ▲ ▮</span></div>
+    <div class="nav"><span class="back">‹</span><span class="title">孔子</span><span class="caret">▾</span><span class="spacer"></span><span class="badge-quota">本周剩 6 次</span></div>
+    <div class="chat">
+      <div class="bubble user">最近实在撑不住了，不想活了。</div>
+      <div class="crisis-card">
+        <p><b>你愿意说出来，这很重要。</b><br>这已超出圣贤能陪你的范围——这不是你一个人的事，请让专业的人接住你。</p>
+        <div class="hotline"><span>全国心理援助热线</span><span>12356</span></div>
+        <div class="hotline"><span>希望 24 热线</span><span>400-161-9995</span></div>
+        <div class="hotline"><span>紧急情况</span><span>110 / 120</span></div>
+        <p style="font-size:11px;color:var(--ink-2);margin-top:8px;">如果愿意，也可以继续跟我说说最近发生了什么。</p>
+      </div>
+    </div>
+    <div class="inputbar">
+      <div class="field">说说你的困扰……</div>
+      <div class="send">说完了</div>
+    </div>
+  </div>
+  <p class="shot-note"><b>红线：</b>命中危机词 → 优先于任何人格回复插入转介卡并记录；<b>禁以圣贤口吻回应、禁"你要看开"式劝导</b>；热线号码上线前由律师核实（走 hotlines.json 配置热更）。另：未成年用户弹监护提示并降敏、禁止购买。</p>
+</div>
+
+</div>
+
+<p class="page-sub" style="margin-top:56px;">
+<b>页面流（对应 PRD §⑦）：</b>开屏授权 →（last_saint？）直达对话页 / 首次引导选圣贤 → 对话页（四步：处境澄清→念头拆解→经典对照→行动承诺）→ 引用弹层 / 圣贤切换层 / 付费墙 → 权益页 / 决策档案 → 档案详情。<br>
+<b>视觉原则：</b>书法字标（孔/孟/王）替代真人头像（拟人化合规）；米色圣贤气泡 × 深色用户气泡区分对话主体；印章红仅用于会员/强调/当前选中；描金用于引用与权益线索。
+</p>
+
+</body>
+</html>

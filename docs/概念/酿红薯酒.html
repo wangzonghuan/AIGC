@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>红薯酒酿造方法</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', serif;
+            background: linear-gradient(135deg, #1a1c2e 0%, #2d2a1f 50%, #1a2332 100%);
+            min-height: 100vh; color: #fff; overflow-x: hidden;
+        }
+        header {
+            text-align: center; padding: 50px 20px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #e8a87c, #c38d9e, #e8a87c);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle { color: #a0aec0; font-size: 1.2rem; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+        
+        .section {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 35px; margin-bottom: 30px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        h2 {
+            font-size: 1.6rem; color: #e8a87c;
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 25px; padding-bottom: 15px;
+            border-bottom: 2px solid rgba(232,168,124,0.3);
+        }
+        
+        .ingredients-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+            gap: 20px;
+        }
+        
+        .ingredient-card {
+            background: rgba(232,168,124,0.1); border-radius: 15px;
+            padding: 25px; text-align: center;
+            border-top: 4px solid #e8a87c;
+        }
+        
+        .ingredient-icon { font-size: 3rem; margin-bottom: 15px; }
+        .ingredient-name { color: #e8a87c; font-size: 1.15rem; font-weight: bold; margin-bottom: 8px; }
+        .ingredient-amount { color: #a0aec0; font-size: 0.95rem; }
+        
+        .step-section {
+            display: grid; gap: 25px;
+        }
+        
+        .step-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 30px;
+            border-left: 4px solid #4ecdc4;
+            position: relative;
+        }
+        
+        .step-number {
+            position: absolute; top: -15px; left: 30px;
+            background: #4ecdc4; color: #1a1c2e;
+            width: 35px; height: 35px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.2rem;
+        }
+        
+        .step-content { margin-top: 15px; }
+        .step-title { color: #4ecdc4; font-size: 1.3rem; margin-bottom: 15px; }
+        .step-desc { color: #a0aec0; font-size: 1.05rem; line-height: 1.8; }
+        
+        .equipment-list {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+            gap: 15px;
+        }
+        
+        .equipment-item {
+            background: rgba(255,255,255,0.05); padding: 20px;
+            border-radius: 10px; text-align: center;
+        }
+        
+        .equipment-icon { font-size: 2rem; margin-bottom: 10px; }
+        .equipment-name { color: #a0aec0; font-size: 0.95rem; }
+        
+        .tips-box {
+            background: rgba(201,162,39,0.1); border-left: 4px solid #c9a227;
+            padding: 20px; border-radius: 0 10px 10px 0;
+            margin: 20px 0;
+        }
+        
+        .tips-title { color: #c9a227; font-weight: bold; margin-bottom: 10px; }
+        .tips-content { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+        
+        .warning-box {
+            background: rgba(255,107,107,0.1); border-left: 4px solid #ff6b6b;
+            padding: 20px; border-radius: 0 10px 10px 0;
+            margin: 20px 0;
+        }
+        
+        .warning-title { color: #ff6b6b; font-weight: bold; margin-bottom: 10px; }
+        .warning-content { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+        
+        .progress-bar {
+            width: 100%; height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px; overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e8a87c, #c38d9e);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .time-info {
+            display: flex; justify-content: space-between;
+            color: #6b7280; font-size: 0.9rem;
+        }
+        
+        .flavor-section {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+            gap: 20px;
+        }
+        
+        .flavor-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 25px;
+            border-top: 4px solid #c38d9e;
+        }
+        
+        .flavor-title { color: #c38d9e; font-size: 1.15rem; font-weight: bold; margin-bottom: 10px; }
+        .flavor-desc { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+        
+        footer {
+            text-align: center; padding: 40px; color: #6b7280;
+            font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .step-card { padding: 20px; }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>🍠 红薯酒酿造</h1>
+        <p class="subtitle">传统工艺 · 醇香美味</p>
+    </header>
+
+    <div class="container">
+        <div class="section">
+            <h2>📋 原料准备</h2>
+            <div class="ingredients-grid">
+                <div class="ingredient-card">
+                    <div class="ingredient-icon">🍠</div>
+                    <div class="ingredient-name">新鲜红薯</div>
+                    <div class="ingredient-amount">5-10公斤</div>
+                </div>
+                <div class="ingredient-card">
+                    <div class="ingredient-icon">🌾</div>
+                    <div class="ingredient-name">酒曲</div>
+                    <div class="ingredient-amount">50-100克</div>
+                </div>
+                <div class="ingredient-card">
+                    <div class="ingredient-icon">💧</div>
+                    <div class="ingredient-name">清水</div>
+                    <div class="ingredient-amount">适量</div>
+                </div>
+                <div class="ingredient-card">
+                    <div class="ingredient-icon">🍯</div>
+                    <div class="ingredient-name">冰糖/白糖</div>
+                    <div class="ingredient-amount">500-1000克</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>⚗️ 所需工具</h2>
+            <div class="equipment-list">
+                <div class="equipment-item"><div class="equipment-icon">🍲</div><div class="equipment-name">大蒸锅</div></div>
+                <div class="equipment-item"><div class="equipment-icon">🥣</div><div class="equipment-name">发酵坛</div></div>
+                <div class="equipment-item"><div class="equipment-icon">🔪</div><div class="equipment-name">刀具</div></div>
+                <div class="equipment-item"><div class="equipment-icon">🍶</div><div class="equipment-name">酒坛/酒瓶</div></div>
+                <div class="equipment-item"><div class="equipment-icon">⚖️</div><div class="equipment-name">秤</div></div>
+                <div class="equipment-item"><div class="equipment-icon">🧹</div><div class="equipment-name">纱布/滤网</div></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📝 酿造步骤</h2>
+            <div class="step-section">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <div class="step-title">清洗去皮</div>
+                        <div class="step-desc">将新鲜红薯洗净，削去外皮。选择表皮光滑、无破损、无腐烂的红薯，这样酿出的酒口感更好。</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <div class="step-title">切块蒸煮</div>
+                        <div class="step-desc">将红薯切成2-3厘米见方的小块，放入蒸锅中蒸至软烂（大约需要30-40分钟）。用筷子能轻松戳透即可。</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <div class="step-title">降温拌曲</div>
+                        <div class="step-desc">将蒸好的红薯块取出，摊开降温至30-35℃（手摸不烫为宜）。然后将酒曲均匀撒在红薯上，搅拌均匀。</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <div class="step-title">入坛发酵</div>
+                        <div class="step-desc">将拌好曲的红薯装入干净的发酵坛中，加入适量清水（没过红薯为宜），再加入冰糖调味。密封坛口，放置在25-30℃的温暖环境中发酵。</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <div class="step-title">发酵过程</div>
+                        <div class="step-desc">前3-5天每天打开坛口搅拌一次，让发酵更充分。一般发酵7-15天，当坛内气泡减少、液体变清澈时，发酵基本完成。</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 65%;"></div>
+                        </div>
+                        <div class="time-info">
+                            <span>发酵中...</span>
+                            <span>约7-15天</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">6</div>
+                    <div class="step-content">
+                        <div class="step-title">过滤压榨</div>
+                        <div class="step-desc">用纱布或滤网将发酵好的红薯渣过滤掉，得到红薯酒原液。可以用压榨机或手工挤压，尽可能将汁液榨干。</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">7</div>
+                    <div class="step-content">
+                        <div class="step-title">二次发酵（可选）</div>
+                        <div class="step-desc">将过滤后的酒液装入干净的容器中，密封后继续发酵1-2周，让口感更醇厚。</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">8</div>
+                    <div class="step-content">
+                        <div class="step-title">装瓶陈酿</div>
+                        <div class="step-desc">将发酵好的红薯酒装入干净的酒瓶中，密封保存。陈酿时间越长，口感越香浓。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>💡 酿造小贴士</h2>
+            <div class="tips-box">
+                <div class="tips-title">🌟 温度控制</div>
+                <div class="tips-content">发酵温度最好控制在25-30℃，温度过低发酵缓慢，温度过高容易滋生杂菌。</div>
+            </div>
+            <div class="tips-box">
+                <div class="tips-title">🌟 卫生清洁</div>
+                <div class="tips-content">所有接触原料的器具都必须清洗干净并消毒，避免杂菌污染影响发酵。</div>
+            </div>
+            <div class="tips-box">
+                <div class="tips-title">🌟 甜度调整</div>
+                <div class="tips-content">根据个人口味添加冰糖或白糖，喜欢甜一点可以多加，喜欢干型可以少加。</div>
+            </div>
+            <div class="tips-box">
+                <div class="tips-title">🌟 陈酿技巧</div>
+                <div class="tips-content">装好瓶后可以放在阴凉干燥处陈酿3个月以上，口感会更加醇厚顺滑。</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>⚠️ 注意事项</h2>
+            <div class="warning-box">
+                <div class="warning-title">🚫 安全第一</div>
+                <div class="warning-content">酿造过程会产生二氧化碳气体，发酵坛要定期放气，防止压力过高导致爆炸。</div>
+            </div>
+            <div class="warning-box">
+                <div class="warning-title">🚫 卫生安全</div>
+                <div class="warning-content">如果发现酒液出现异味、发霉或异常颜色，应立即停止饮用，以免危害健康。</div>
+            </div>
+            <div class="warning-box">
+                <div class="warning-title">🚫 适量饮用</div>
+                <div class="warning-content">自制酒精度数可能较高，请适量饮用，切勿过量。</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🍷 风味特点</h2>
+            <div class="flavor-section">
+                <div class="flavor-card">
+                    <div class="flavor-title">色泽</div>
+                    <div class="flavor-desc">金黄透亮，略带琥珀色，视觉上非常诱人。</div>
+                </div>
+                <div class="flavor-card">
+                    <div class="flavor-title">香气</div>
+                    <div class="flavor-desc">浓郁的红薯香气，混合着淡淡的酒香，令人陶醉。</div>
+                </div>
+                <div class="flavor-card">
+                    <div class="flavor-title">口感</div>
+                    <div class="flavor-desc">入口绵柔，甜中带酸，后味悠长，回味无穷。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>🍠 红薯酒酿造方法 | 传统工艺，匠心酿造</p>
+    </footer>
+
+    <script>
+        const stepCards = document.querySelectorAll('.step-card');
+        stepCards.forEach((card, index) => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateX(10px)';
+                card.style.boxShadow = '0 10px 30px rgba(78,205,196,0.2)';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateX(0)';
+                card.style.boxShadow = 'none';
+            });
+        });
+    </script>
+</body>
+</html>

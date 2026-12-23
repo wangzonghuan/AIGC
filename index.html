@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文档树 · 我的知识库</title>
+<style>
+  :root {
+    --accent: #6366f1;
+    --accent-2: #8b5cf6;
+    --accent-soft: #eef0ff;
+    --text: #1e293b;
+    --muted: #94a3b8;
+    --border: #e8ecf3;
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    height: 100vh;
+    overflow: hidden;
+  }
+  .app { display: flex; height: 100vh; }
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar {
+    width: 288px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 0 20px rgba(30, 41, 59, .04);
+    z-index: 2;
+    transition: width .25s ease, opacity .2s ease;
+    overflow: hidden;
+  }
+  .app.sidebar-collapsed .sidebar {
+    width: 0;
+    border-right: none;
+    opacity: 0;
+  }
+  .side-head {
+    position: relative;
+    padding: 26px 22px 22px;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: #fff;
+    overflow: hidden;
+  }
+  .side-head::before,
+  .side-head::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .12);
+  }
+  .side-head::before { width: 150px; height: 150px; right: -50px; top: -60px; }
+  .side-head::after { width: 90px; height: 90px; right: 40px; bottom: -55px; }
+  .brand { display: flex; align-items: center; gap: 11px; position: relative; z-index: 1; }
+  .brand-logo {
+    width: 40px; height: 40px; flex-shrink: 0;
+    background: rgba(255, 255, 255, .2);
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 21px;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+  .brand p { margin: 3px 0 0; font-size: 11.5px; color: rgba(255, 255, 255, .8); }
+  .search-wrap { position: relative; margin-top: 20px; z-index: 1; }
+  .search-wrap svg {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    width: 15px; height: 15px; stroke: #9aa3b5; fill: none; stroke-width: 2;
+  }
+  .search {
+    width: 100%;
+    padding: 10px 12px 10px 37px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .95);
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: box-shadow .2s, background .2s;
+  }
+  .search::placeholder { color: #a5adbd; }
+  .search:focus { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
+
+  .tree { flex: 1; overflow-y: auto; padding: 12px 10px 16px; }
+  .tree::-webkit-scrollbar { width: 6px; }
+  .tree::-webkit-scrollbar-thumb { background: #dfe4ee; border-radius: 3px; }
+  .tree::-webkit-scrollbar-thumb:hover { background: #cbd3e1; }
+
+  .node-row {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px;
+    margin: 2px 0;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13.5px;
+    user-select: none;
+    transition: background .15s, color .15s;
+  }
+  .node-row:hover { background: #f4f5fb; }
+  .node-row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .node-row.active::before {
+    content: ""; position: absolute; left: 0; top: 7px; bottom: 7px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+  .arrow {
+    width: 12px; text-align: center; color: #b6becd;
+    font-size: 10px; transition: transform .2s; flex-shrink: 0;
+  }
+  .arrow.open { transform: rotate(90deg); }
+  .arrow.leaf { visibility: hidden; }
+  .node-icon {
+    width: 22px; height: 22px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; font-size: 12px;
+  }
+  .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .children {
+    margin-left: 19px; padding-left: 9px;
+    border-left: 1px dashed #dfe4ee;
+  }
+  .hidden { display: none; }
+  .empty { padding: 26px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+  .empty span { display: block; font-size: 26px; margin-bottom: 8px; opacity: .6; }
+
+  .side-foot {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .side-foot .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .15); }
+
+  /* ---------- 内容区 ---------- */
+  .content { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .toolbar {
+    height: 60px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 22px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-toggle {
+    width: 34px; height: 34px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .menu-toggle:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .menu-toggle span { display: block; width: 16px; height: 2px; border-radius: 2px; background: var(--muted); transition: background .15s; }
+  .menu-toggle:hover span { background: var(--accent); }
+  .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .crumb .cur { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb .cur:not(:last-child)::after { content: " / "; color: #cbd3e1; font-weight: 400; }
+  .frame-wrap {
+    flex: 1; margin: 20px;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 24px rgba(30, 41, 59, .06);
+    overflow: hidden;
+  }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-head">
+      <div class="brand">
+        <div class="brand-logo">📚</div>
+        <h1>我的知识库</h1>
+      </div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="search" class="search" type="text" placeholder="搜索文档...">
+      </div>
+    </div>
+    <div id="tree" class="tree"></div>
+    <div class="side-foot"><span class="dot"></span><span id="foot"></span></div>
+  </aside>
+
+  <main class="content">
+    <div class="toolbar">
+      <button class="menu-toggle" id="menuToggle" title="展开/收起菜单"><span></span><span></span><span></span></button>
+      <div class="crumb" id="crumb"><span class="cur">文档预览</span></div>
+    </div>
+    <div class="frame-wrap">
+      <iframe id="frame" src="welcome.html"></iframe>
+    </div>
+  </main>
+</div>
+
+<!-- 关键:用 script 标签加载 menu.js,而不是 fetch,这样双击 file:// 打开也不受 CORS 限制 -->
+<script src="menu.js"></script>
+<script>
+(function () {
+  var treeEl = document.getElementById('tree');
+  var frame = document.getElementById('frame');
+  var search = document.getElementById('search');
+  var foot = document.getElementById('foot');
+  var crumb = document.getElementById('crumb');
+  var menuToggle = document.getElementById('menuToggle');
+  var app = document.querySelector('.app');
+  var data = window.MENU_DATA || [];
+
+  // 分类图标配色:按文件夹名分配一个柔和色
+  var palette = [
+    { bg: '#fef3c7', fg: '#d97706' },
+    { bg: '#dcfce7', fg: '#16a34a' },
+    { bg: '#dbeafe', fg: '#2563eb' },
+    { bg: '#fce7f3', fg: '#db2777' },
+    { bg: '#ede9fe', fg: '#7c3aed' },
+    { bg: '#ccfbf1', fg: '#0d9488' }
+  ];
+  function colorFor(name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+    return palette[Math.abs(h) % palette.length];
+  }
+
+  function filterNodes(nodes, kw) {
+    var result = [];
+    nodes.forEach(function (n) {
+      if (n.type === 'folder') {
+        var kids = filterNodes(n.children, kw);
+        if (kids.length || n.name.toLowerCase().indexOf(kw) !== -1) {
+          result.push({ type: 'folder', name: n.name, children: kids.length ? kids : n.children });
+        }
+      } else if (n.name.toLowerCase().indexOf(kw) !== -1) {
+        result.push(n);
+      }
+    });
+    return result;
+  }
+
+  function setCrumb(parts) {
+    crumb.innerHTML = '';
+    parts.forEach(function (p) {
+      var el = document.createElement('span');
+      el.className = 'cur';
+      el.textContent = p;
+      crumb.appendChild(el);
+    });
+  }
+
+  function render(nodes, container, parents, expandAll) {
+    nodes.forEach(function (n) {
+      var currentPath = parents.concat([n.name]);
+      var row = document.createElement('div');
+      row.className = 'node-row';
+
+      var arrow = document.createElement('span');
+      arrow.className = 'arrow' + (n.type === 'folder' ? (expandAll ? ' open' : '') : ' leaf');
+      arrow.textContent = '▶';
+
+      var icon = document.createElement('span');
+      icon.className = 'node-icon';
+      if (n.type === 'folder') {
+        var c = colorFor(n.name);
+        icon.style.background = c.bg;
+        icon.style.color = c.fg;
+        icon.textContent = '📁';
+      } else {
+        icon.style.background = '#f1f5f9';
+        icon.textContent = '📄';
+      }
+
+      var label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = n.name;
+      label.title = n.name;
+
+      row.appendChild(arrow);
+      row.appendChild(icon);
+      row.appendChild(label);
+      container.appendChild(row);
+
+      if (n.type === 'folder') {
+        var kids = document.createElement('div');
+        kids.className = 'children' + (expandAll ? '' : ' hidden');
+        render(n.children, kids, currentPath, expandAll);
+        container.appendChild(kids);
+        function toggle(e) {
+          if (e) e.stopPropagation();
+          var isOpen = !kids.classList.contains('hidden');
+          if (isOpen) { kids.classList.add('hidden'); arrow.classList.remove('open'); }
+          else { kids.classList.remove('hidden'); arrow.classList.add('open'); }
+        }
+        arrow.addEventListener('click', toggle);
+        row.addEventListener('click', toggle);
+      } else {
+        row.addEventListener('click', function () {
+          document.querySelectorAll('.node-row.active').forEach(function (el) {
+            el.classList.remove('active');
+          });
+          row.classList.add('active');
+          frame.src = encodeURI(n.path);
+          setCrumb(currentPath);
+        });
+      }
+    });
+  }
+
+  function countAll(nodes) {
+    var c = 0;
+    nodes.forEach(function (n) { c += n.type === 'file' ? 1 : countAll(n.children); });
+    return c;
+  }
+
+  function paint() {
+    treeEl.innerHTML = '';
+    var kw = search.value.trim().toLowerCase();
+    var shown = kw ? filterNodes(data, kw) : data;
+    if (!shown.length) {
+      treeEl.innerHTML = '<div class="empty"><span>🔍</span>没有找到匹配的文档</div>';
+    } else {
+      render(shown, treeEl, [], !!kw);
+    }
+    foot.textContent = '共 ' + countAll(data) + ' 篇文档 · 点分类可展开';
+  }
+
+  menuToggle.addEventListener('click', function () {
+    app.classList.toggle('sidebar-collapsed');
+  });
+  search.addEventListener('input', paint);
+  paint();
+})();
+</script>
+</body>
+</html>

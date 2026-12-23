@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海闻科技 - 思想引领未来，专业创造价值</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', serif;
+            background: linear-gradient(135deg, #1a1c2e 0%, #1e3a5f 50%, #1a2332 100%);
+            min-height: 100vh; color: #fff; overflow-x: hidden;
+        }
+        header {
+            text-align: center; padding: 50px 20px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #c9a227, #f0e68c, #c9a227);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle { color: #a0aec0; font-size: 1.2rem; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+        
+        .section {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 35px; margin-bottom: 30px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        h2 {
+            font-size: 1.8rem; color: #c9a227;
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 25px; padding-bottom: 15px;
+            border-bottom: 2px solid rgba(201,162,39,0.3);
+        }
+
+        p { color: #a0aec0; font-size: 1.05rem; line-height: 1.8; margin-bottom: 15px; }
+
+        /* 公司简介 */
+        .company-intro {
+            display: flex; gap: 30px; flex-wrap: wrap; align-items: center;
+        }
+        .company-logo {
+            flex-shrink: 0;
+            width: 200px; height: 200px;
+            background: linear-gradient(135deg, #c9a227, #f0e68c);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 4rem; font-weight: bold; color: #1a1c2e;
+            box-shadow: 0 10px 30px rgba(201,162,39,0.2);
+        }
+        .company-text { flex: 1; min-width: 300px; }
+
+        /* 数据统计 */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px; margin-top: 20px;
+        }
+        .stat-card {
+            background: rgba(201,162,39,0.1); border-radius: 15px;
+            padding: 30px; text-align: center;
+            border-top: 4px solid #c9a227;
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-8px); box-shadow: 0 15px 40px rgba(201,162,39,0.2); }
+        .stat-number { font-size: 3rem; color: #c9a227; font-weight: bold; margin-bottom: 10px; }
+        .stat-label { color: #a0aec0; font-size: 1rem; }
+
+        /* 产品服务 */
+        .product-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px; margin-top: 20px;
+        }
+        .product-card {
+            background: rgba(255,255,255,0.03); border-radius: 15px;
+            padding: 30px; border-top: 4px solid; transition: all 0.3s ease;
+        }
+        .product-card:hover { transform: translateY(-5px); }
+        .prod-1 { border-color: #c9a227; }
+        .prod-2 { border-color: #4ecdc4; }
+        .prod-3 { border-color: #7c3aed; }
+        .prod-4 { border-color: #ff6b6b; }
+        .prod-icon { font-size: 3rem; margin-bottom: 15px; }
+        .prod-title { font-size: 1.3rem; font-weight: bold; margin-bottom: 12px; }
+        .prod-1 .prod-title { color: #c9a227; }
+        .prod-2 .prod-title { color: #4ecdc4; }
+        .prod-3 .prod-title { color: #7c3aed; }
+        .prod-4 .prod-title { color: #ff6b6b; }
+        .prod-desc { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+
+        /* IT+T模式 */
+        .itt-model {
+            background: linear-gradient(135deg, rgba(201,162,39,0.1), rgba(78,205,196,0.1));
+            border-radius: 15px; padding: 30px; margin-top: 20px;
+            border: 1px solid rgba(201,162,39,0.2);
+        }
+        .itt-header { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+        .itt-icon { font-size: 3rem; }
+        .itt-title { font-size: 1.5rem; color: #c9a227; font-weight: bold; }
+        .itt-desc { color: #a0aec0; font-size: 1.05rem; line-height: 1.8; }
+
+        /* 时间轴 */
+        .timeline { position: relative; padding-left: 30px; margin-top: 20px; }
+        .timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: rgba(201,162,39,0.3); }
+        .timeline-item { position: relative; margin-bottom: 30px; }
+        .timeline-item::before { content: ''; position: absolute; left: -25px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #c9a227; box-shadow: 0 0 10px rgba(201,162,39,0.5); }
+        .timeline-year { font-size: 1.3rem; color: #c9a227; font-weight: bold; margin-bottom: 8px; }
+        .timeline-content { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+
+        /* 资质荣誉 */
+        .certs-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .cert-item {
+            background: rgba(201,162,39,0.05); border-left: 4px solid #c9a227;
+            padding: 15px 20px; border-radius: 0 10px 10px 0;
+            display: flex; align-items: center; gap: 15px;
+        }
+        .cert-icon { font-size: 2rem; }
+        .cert-info { flex: 1; }
+        .cert-name { color: #fff; font-weight: bold; margin-bottom: 3px; }
+        .cert-level { color: #a0aec0; font-size: 0.85rem; }
+
+        /* 企业文化 */
+        .culture-cards {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .culture-card {
+            background: linear-gradient(135deg, rgba(201,162,39,0.1), rgba(201,162,39,0.05));
+            border-radius: 15px; padding: 25px; text-align: center;
+            border: 1px solid rgba(201,162,39,0.2);
+        }
+        .culture-icon { font-size: 2.5rem; margin-bottom: 12px; }
+        .culture-title { color: #c9a227; font-weight: bold; margin-bottom: 8px; }
+        .culture-desc { color: #a0aec0; font-size: 0.9rem; line-height: 1.5; }
+
+        /* 服务网络 */
+        .network-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; text-align: center; margin-top: 20px;
+        }
+        .network-item {
+            background: rgba(201,162,39,0.1); border-radius: 10px; padding: 15px;
+            border: 1px solid rgba(201,162,39,0.3);
+        }
+        .network-name { color: #c9a227; font-weight: bold; margin-bottom: 5px; }
+        .network-type { color: #a0aec0; font-size: 0.85rem; }
+
+        /* 合作伙伴 */
+        .partner-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .partner-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 25px; text-align: center; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .partner-logo { font-size: 2.5rem; margin-bottom: 10px; }
+        .partner-name { color: #fff; font-weight: bold; }
+
+        /* 信息框 */
+        .info-box {
+            background: rgba(78,205,196,0.1); border-left: 4px solid #4ecdc4;
+            padding: 15px; border-radius: 0 10px 10px 0; margin-top: 15px;
+        }
+        .info-text { color: #a0aec0; font-size: 0.95rem; }
+
+        /* 导出按钮 */
+        .export-btn {
+            position: fixed; bottom: 30px; right: 30px;
+            background: linear-gradient(135deg, #c9a227, #f0e68c);
+            color: #1a1c2e; border: none; padding: 15px 25px;
+            border-radius: 30px; font-size: 1rem; font-weight: bold;
+            cursor: pointer; box-shadow: 0 5px 20px rgba(201,162,39,0.3);
+            transition: all 0.3s ease; z-index: 1000;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .export-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(201,162,39,0.4); }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .company-intro { justify-content: center; text-align: center; }
+            .export-btn { bottom: 20px; right: 20px; padding: 12px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📊 海闻科技</h1>
+        <p class="subtitle">思想引领未来，专业创造价值</p>
+    </header>
+
+    <div class="container" id="capture-area">
+        <!-- 公司简介 -->
+        <div class="section">
+            <h2>📋 公司简介</h2>
+            <div class="company-intro">
+                <div class="company-logo">海闻</div>
+                <div class="company-text">
+                    <p><strong>海闻科技有限公司</strong>（曾用名：广州海闻软件技术有限公司）创立于2008年12月，是国内较早提供企业端税务数字化管理平台整体解决方案的先进供应商之一。</p>
+                    <p>公司依托<strong>海华税务师事务所</strong>强大的税务咨询管理专业实力，采用"<strong>IT+T（数字化+财税服务）</strong>"的创新服务模式，为不同行业的企业、集团公司提供一站式税务风险管理系统IT解决方案。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 核心数据 -->
+        <div class="section">
+            <h2>📈 核心数据</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">2008</div>
+                    <div class="stat-label">创立年份</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">1亿</div>
+                    <div class="stat-label">注册资本</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">118+</div>
+                    <div class="stat-label">员工规模</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">2万+</div>
+                    <div class="stat-label">服务企业</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">35</div>
+                    <div class="stat-label">集团成员企业</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">6</div>
+                    <div class="stat-label">分支机构</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IT+T服务模式 -->
+        <div class="section">
+            <h2>🔄 IT+T创新服务模式</h2>
+            <div class="itt-model">
+                <div class="itt-header">
+                    <div class="itt-icon">⚡</div>
+                    <div class="itt-title">数字化 + 财税服务</div>
+                </div>
+                <div class="itt-desc">
+                    <strong>IT+T</strong>模式将专业财税服务与数字化技术深度融合，为客户提供全方位的税务管理解决方案：
+                </div>
+                <ul style="color: #a0aec0; margin-top: 15px; padding-left: 20px; line-height: 1.8;">
+                    <li><strong>IT (Information Technology)</strong>：数字化技术支撑，包括税务管理平台定制开发、系统集成、涉税改造咨询</li>
+                    <li><strong>T (Tax Service)</strong>：专业财税服务，包括税务管理体系设计、税务筹划、风险评估、专业培训</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 核心产品 -->
+        <div class="section">
+            <h2>💎 核心产品</h2>
+            <div class="product-grid">
+                <div class="product-card prod-1">
+                    <div class="prod-icon">🛡️</div>
+                    <div class="prod-title">PowerTax税务风险管理平台</div>
+                    <div class="prod-desc">国内首个专注于企业税务业务管理的业务构件平台，基于SOA服务架构，帮助企业集团快速定制化开发税务风险管理系统。</div>
+                </div>
+                <div class="product-card prod-2">
+                    <div class="prod-icon">📋</div>
+                    <div class="prod-title">TMS全税种税务风险管理系统</div>
+                    <div class="prod-desc">集基础信息管理、涉税事务管理、纳税申报管理、税务风险管理、集团管控、数据分析于一体的全税种管理信息系统。</div>
+                </div>
+                <div class="product-card prod-3">
+                    <div class="prod-icon">🧾</div>
+                    <div class="prod-title">票靓发票管理系统</div>
+                    <div class="prod-desc">高效发票管理信息化工具，无缝对接税局平台，支持发票查验、认证、台账管理、多维统计分析，让发票管理更简单。</div>
+                </div>
+                <div class="product-card prod-4">
+                    <div class="prod-icon">☁️</div>
+                    <div class="prod-title">莲融云平台（财税智享云）</div>
+                    <div class="prod-desc">SAAS化财税产品，提供自动进销项发票提取、账务凭证生成、大数据分析、智能财税风险预警，为中小微企业提供简便准确的财税服务。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 发展历程 -->
+        <div class="section">
+            <h2>📅 发展历程</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-year">2008年</div>
+                    <div class="timeline-content">广州海闻软件技术有限公司成立，专注企业税务风险管理软件研发。</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2011年</div>
+                    <div class="timeline-content">历经三年研发，PowerTax税务风险管理平台正式推出，成为国内首个企业税务业务管理平台。</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2019年</div>
+                    <div class="timeline-content">3项产品被认定为广东省高新技术产品：全税种税务风险管理系统、发票查验与认证系统、莲融云平台。</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2024年</div>
+                    <div class="timeline-content">获评省级名优高新技术产品企业，持续深耕税务数字化领域。</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2025年</div>
+                    <div class="timeline-content">获得国家级高新技术企业认定，入选省级创新型中小企业。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 服务范围 -->
+        <div class="section">
+            <h2>🌐 服务范围</h2>
+            <div class="product-grid">
+                <div class="product-card prod-1">
+                    <div class="prod-icon">🏢</div>
+                    <div class="prod-title">大企业集团服务</div>
+                    <div class="prod-desc">税务数字化管理体系设计与搭建、税务管理平台定制开发、系统集成、涉税改造咨询。</div>
+                </div>
+                <div class="product-card prod-2">
+                    <div class="prod-icon">💼</div>
+                    <div class="prod-title">中小微企业服务</div>
+                    <div class="prod-desc">SaaS化财税服务云（财税智享云、票靓微报销），为2万余户中小微企业提供简便高效的财税管理支撑。</div>
+                </div>
+                <div class="product-card prod-3">
+                    <div class="prod-icon">📚</div>
+                    <div class="prod-title">专业培训服务</div>
+                    <div class="prod-desc">税务管理数字化平台部署实施、专业财税知识培训，提升企业税务管理能力。</div>
+                </div>
+                <div class="product-card prod-4">
+                    <div class="prod-icon">🤝</div>
+                    <div class="prod-title">代账公司服务</div>
+                    <div class="prod-desc">为代账公司提供专业财税软件服务，解决信息不对称问题，提高服务效率。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 资质荣誉 -->
+        <div class="section">
+            <h2>🏆 资质荣誉</h2>
+            <div class="certs-grid">
+                <div class="cert-item">
+                    <div class="cert-icon">⭐</div>
+                    <div class="cert-info">
+                        <div class="cert-name">国家级高新技术企业</div>
+                        <div class="cert-level">2025年认定</div>
+                    </div>
+                </div>
+                <div class="cert-item">
+                    <div class="cert-icon">🎖️</div>
+                    <div class="cert-info">
+                        <div class="cert-name">省级创新型中小企业</div>
+                        <div class="cert-level">2025年入选</div>
+                    </div>
+                </div>
+                <div class="cert-item">
+                    <div class="cert-icon">🏅</div>
+                    <div class="cert-info">
+                        <div class="cert-name">省级名优高新技术产品企业</div>
+                        <div class="cert-level">2024年获评</div>
+                    </div>
+                </div>
+                <div class="cert-item">
+                    <div class="cert-icon">📜</div>
+                    <div class="cert-info">
+                        <div class="cert-name">广东省高新技术产品</div>
+                        <div class="cert-level">2019年，3项产品</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 企业文化 -->
+        <div class="section">
+            <h2>💫 企业文化</h2>
+            <div class="culture-cards">
+                <div class="culture-card">
+                    <div class="culture-icon">🚀</div>
+                    <div class="culture-title">经营理念</div>
+                    <div class="culture-desc">思想引领未来，专业创造价值</div>
+                </div>
+                <div class="culture-card">
+                    <div class="culture-icon">🌊</div>
+                    <div class="culture-title">企业精神</div>
+                    <div class="culture-desc">海纳百川，创新无限</div>
+                </div>
+                <div class="culture-card">
+                    <div class="culture-icon">🎯</div>
+                    <div class="culture-title">服务理念</div>
+                    <div class="culture-desc">管理创造价值</div>
+                </div>
+                <div class="culture-card">
+                    <div class="culture-icon">🎯</div>
+                    <div class="culture-title">发展目标</div>
+                    <div class="culture-desc">打造"业-财-税-系"服务生态圈</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 服务网络 -->
+        <div class="section">
+            <h2>📍 服务网络</h2>
+            <div class="network-grid">
+                <div class="network-item">
+                    <div class="network-name">📍 广州</div>
+                    <div class="network-type">总部</div>
+                </div>
+                <div class="network-item">
+                    <div class="network-name">📍 北京</div>
+                    <div class="network-type">分支机构</div>
+                </div>
+                <div class="network-item">
+                    <div class="network-name">📍 上海</div>
+                    <div class="network-type">分支机构</div>
+                </div>
+                <div class="network-item">
+                    <div class="network-name">📍 深圳</div>
+                    <div class="network-type">分支机构</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 合作伙伴 -->
+        <div class="section">
+            <h2>🤝 合作伙伴</h2>
+            <div class="partner-grid">
+                <div class="partner-card">
+                    <div class="partner-logo">📊</div>
+                    <div class="partner-name">海华税务师事务所</div>
+                </div>
+                <div class="partner-card">
+                    <div class="partner-logo">🏦</div>
+                    <div class="partner-name">税务机关平台</div>
+                </div>
+            </div>
+            <div class="info-box">
+                <div class="info-text">
+                    📌 依托<strong>海华税务师事务所</strong>强大的税务咨询管理专业实力，为客户提供专业的税务筹划、风险评估等增值服务。
+                </div>
+            </div>
+        </div>
+
+        <!-- 联系方式 -->
+        <div class="section">
+            <h2>📞 联系方式</h2>
+            <div class="certs-grid">
+                <div class="cert-item">
+                    <div class="cert-icon">🏢</div>
+                    <div class="cert-info">
+                        <div class="cert-name">总部地址</div>
+                        <div class="cert-level">广州市天河区体育东路122号之二2404房</div>
+                    </div>
+                </div>
+                <div class="cert-item">
+                    <div class="cert-icon">🌐</div>
+                    <div class="cert-info">
+                        <div class="cert-name">官方网站</div>
+                        <div class="cert-level">www.powertax.com.cn</div>
+                    </div>
+                </div>
+                <div class="cert-item">
+                    <div class="cert-icon">📞</div>
+                    <div class="cert-info">
+                        <div class="cert-name">服务热线</div>
+                        <div class="cert-level">400-059-6663</div>
+                    </div>
+                </div>
+                <div class="cert-item">
+                    <div class="cert-info">
+                        <div class="cert-name">法定代表人</div>
+                        <div class="cert-level">宋玮</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="export-btn" onclick="exportToImage()">
+        📷 导出为图片
+    </button>
+
+    <script>
+        function exportToImage() {
+            const element = document.getElementById('capture-area');
+            const btn = document.querySelector('.export-btn');
+            btn.style.display = 'none';
+            html2canvas(element, {
+                backgroundColor: '#1a1c2e',
+                scale: 2
+            }).then(canvas => {
+                btn.style.display = 'flex';
+                const link = document.createElement('a');
+                link.download = '海闻科技企业介绍.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }).catch(err => {
+                console.error('导出失败:', err);
+                btn.style.display = 'flex';
+                alert('导出失败，请重试');
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国历史详细版 - 上下五千年</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', serif;
+            background: linear-gradient(135deg, #1a1c2e 0%, #2d1f3d 30%, #1a2332 70%, #2d2a1f 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        header {
+            text-align: center;
+            padding: 50px 20px;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 800px; height: 4px;
+            background: linear-gradient(90deg, transparent, #c9a227, #f4d03f, #c9a227, transparent);
+        }
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(90deg, #c9a227, #f4d03f, #c9a227);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle { color: #a0aec0; font-size: 1.2rem; }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px 20px; }
+        
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 35px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        h2 {
+            font-size: 1.8rem; color: #f4d03f;
+            display: flex; align-items: center; gap: 12px;
+            padding-bottom: 15px; border-bottom: 2px solid rgba(201,162,39,0.3);
+            margin-bottom: 25px;
+        }
+        
+        .stat-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .stat-card {
+            background: rgba(201,162,39,0.1);
+            border-radius: 15px; padding: 25px; text-align: center;
+            border: 1px solid rgba(201,162,39,0.2);
+        }
+        .stat-number { font-size: 2.8rem; color: #c9a227; font-weight: bold; }
+        .stat-label { color: #a0aec0; font-size: 0.95rem; margin-top: 5px; }
+
+        .timeline-container { position: relative; padding: 20px 0; }
+        .timeline-line {
+            position: absolute; left: 50%; top: 0; bottom: 0;
+            width: 3px; background: linear-gradient(180deg, #c9a227, #8b4513, #c9a227);
+            transform: translateX(-50%); border-radius: 2px;
+        }
+        .timeline-item {
+            position: relative; margin-bottom: 50px; display: flex; justify-content: space-between;
+        }
+        .timeline-item:nth-child(odd) .timeline-content { order: 1; text-align: right; padding-right: 80px; }
+        .timeline-item:nth-child(even) .timeline-content { order: 2; padding-left: 80px; }
+        .timeline-item:nth-child(odd) .timeline-date { order: 2; padding-left: 80px; }
+        .timeline-item:nth-child(even) .timeline-date { order: 1; padding-right: 80px; }
+        .timeline-dot {
+            position: absolute; left: 50%; top: 20px;
+            width: 20px; height: 20px; background: #c9a227; border-radius: 50%;
+            transform: translateX(-50%); border: 4px solid #1a1c2e;
+            box-shadow: 0 0 20px rgba(201,162,39,0.5);
+        }
+        .timeline-content, .timeline-date { width: 43%; }
+        .period-card {
+            background: rgba(201,162,39,0.1); border-radius: 15px; padding: 22px;
+            border-left: 4px solid #c9a227; transition: all 0.3s ease; cursor: pointer;
+        }
+        .period-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(201,162,39,0.2); }
+        .period-name { font-size: 1.3rem; color: #f4d03f; font-weight: bold; margin-bottom: 8px; }
+        .period-desc { color: #a0aec0; font-size: 0.95rem; line-height: 1.6; }
+        .timeline-date { color: #6b7280; font-size: 0.9rem; padding-top: 20px; }
+
+        .detail-section { margin-top: 30px; }
+        .detail-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 30px; margin-bottom: 25px;
+            border-top: 4px solid #4ecdc4;
+        }
+        .detail-title {
+            font-size: 1.5rem; color: #4ecdc4; margin-bottom: 15px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .detail-desc { color: #a0aec0; font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px; }
+
+        .sub-period-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .sub-period-card {
+            background: rgba(78,205,196,0.1); border-radius: 12px;
+            padding: 20px; border-left: 3px solid #4ecdc4;
+        }
+        .sub-period-title { color: #4ecdc4; font-size: 1.1rem; font-weight: bold; margin-bottom: 8px; }
+        .sub-period-date { color: #6b7280; font-size: 0.85rem; margin-bottom: 10px; }
+        .sub-period-desc { color: #a0aec0; font-size: 0.9rem; line-height: 1.5; }
+
+        .kingdom-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .kingdom-card {
+            background: rgba(255,107,107,0.1); border-radius: 15px;
+            padding: 25px; text-align: center;
+            border: 1px solid rgba(255,107,107,0.2);
+        }
+        .kingdom-icon { font-size: 3rem; margin-bottom: 12px; }
+        .kingdom-name { color: #ff6b6b; font-size: 1.2rem; font-weight: bold; margin-bottom: 8px; }
+        .kingdom-desc { color: #a0aec0; font-size: 0.9rem; line-height: 1.5; }
+
+        .highlight-box {
+            background: rgba(201,162,39,0.1); border-left: 4px solid #c9a227;
+            padding: 20px; border-radius: 0 10px 10px 0; margin: 20px 0;
+        }
+        .highlight-box p { color: #f4d03f; font-size: 1.05rem; line-height: 1.7; }
+
+        .collapse-section { margin-top: 20px; }
+        .collapse-header {
+            background: rgba(201,162,39,0.1); padding: 18px 25px;
+            border-radius: 12px; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 4px solid #c9a227;
+            transition: all 0.3s ease;
+        }
+        .collapse-header:hover { background: rgba(201,162,39,0.2); }
+        .collapse-header h4 { color: #f4d03f; font-size: 1.15rem; }
+        .collapse-icon { color: #f4d03f; transition: transform 0.3s ease; }
+        .collapse-content { max-height: 0; overflow: hidden; transition: max-height 0.5s ease; padding: 0 25px; }
+        .collapse-content.active { max-height: 600px; padding: 20px 25px; }
+
+        .event-list { list-style: none; }
+        .event-item {
+            display: flex; gap: 20px; padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .event-item:last-child { border-bottom: none; }
+        .event-year { color: #c9a227; font-weight: bold; min-width: 100px; }
+        .event-content { color: #a0aec0; font-size: 0.95rem; }
+
+        .achievement-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .achievement-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 20px; border-top: 4px solid #7c3aed;
+        }
+        .achievement-title { color: #7c3aed; font-size: 1.1rem; font-weight: bold; margin-bottom: 8px; }
+        .achievement-period { color: #6b7280; font-size: 0.85rem; margin-bottom: 10px; }
+        .achievement-desc { color: #a0aec0; font-size: 0.9rem; line-height: 1.5; }
+
+        .philosopher-section {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .philosopher-card {
+            background: rgba(255,255,255,0.05); border-radius: 15px;
+            padding: 20px; text-align: center;
+        }
+        .philosopher-icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .philosopher-name { color: #f4d03f; font-size: 1.1rem; font-weight: bold; }
+        .philosopher-school { color: #6b7280; font-size: 0.85rem; }
+
+        footer {
+            text-align: center; padding: 40px; color: #6b7280;
+            font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .timeline-line { left: 30px; }
+            .timeline-dot { left: 30px; }
+            .timeline-item { flex-direction: column; }
+            .timeline-item:nth-child(odd) .timeline-content,
+            .timeline-item:nth-child(even) .timeline-content,
+            .timeline-item:nth-child(odd) .timeline-date,
+            .timeline-item:nth-child(even) .timeline-date {
+                width: 100%; padding-left: 70px; padding-right: 0; text-align: left; order: unset;
+            }
+            .timeline-date { margin-bottom: 10px; }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>中国历史</h1>
+        <p class="subtitle">上下五千年 · 详细版</p>
+    </header>
+
+    <div class="container">
+        <div class="section">
+            <h2>📊 历史概览</h2>
+            <div class="stat-grid">
+                <div class="stat-card"><div class="stat-number">5000+</div><div class="stat-label">年文明史</div></div>
+                <div class="stat-card"><div class="stat-number">24</div><div class="stat-label">主要朝代</div></div>
+                <div class="stat-card"><div class="stat-number">10</div><div class="stat-label">大分裂时期</div></div>
+                <div class="stat-card"><div class="stat-number">4</div><div class="stat-label">大一统王朝</div></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>⏳ 完整历史时间线</h2>
+            <div class="timeline-container">
+                <div class="timeline-line"></div>
+                
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('preqin')">
+                            <div class="period-name">先秦时期</div>
+                            <div class="period-desc">中华文明的起源与奠基，包括夏商周三代及春秋战国</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">约前2070 - 前221年</div>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('qinhan')">
+                            <div class="period-name">秦汉时期</div>
+                            <div class="period-desc">中国历史上第一个大一统时代，奠定中央集权制度</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">前221 - 220年</div>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('sanguo')">
+                            <div class="period-name">三国时期</div>
+                            <div class="period-desc">魏蜀吴三足鼎立，英雄辈出的动荡时代</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">220 - 280年</div>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('jin')">
+                            <div class="period-name">两晋南北朝</div>
+                            <div class="period-desc">政权更迭频繁，民族大融合时期</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">265 - 589年</div>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('suitang')">
+                            <div class="period-name">隋唐时期</div>
+                            <div class="period-desc">国力强盛，文化灿烂的黄金时代</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">581 - 907年</div>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('songyuan')">
+                            <div class="period-name">宋元时期</div>
+                            <div class="period-desc">科技发达，商业繁荣，疆域广阔</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">960 - 1368年</div>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="period-card" onclick="showDetail('mingqing')">
+                            <div class="period-name">明清时期</div>
+                            <div class="period-desc">君主专制顶峰，闭关锁国，近代前夜</div>
+                        </div>
+                    </div>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">1368 - 1912年</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🏛️ 先秦时期 · 周朝（重点）</h2>
+            <div class="detail-card">
+                <div class="detail-title">📜 周朝：中国历史最长的朝代</div>
+                <div class="detail-desc">
+                    周朝（约前1046年 - 前256年）享国约790年，是中国历史上存续时间最长的朝代。
+                    周朝分为西周和东周两个时期，东周又分为春秋和战国两个阶段，是中国思想文化的黄金时代。
+                </div>
+
+                <div class="sub-period-grid">
+                    <div class="sub-period-card">
+                        <div class="sub-period-title">西周</div>
+                        <div class="sub-period-date">前1046 - 前771年</div>
+                        <div class="sub-period-desc">周武王灭商建周，定都镐京。实行分封制、宗法制和礼乐制度，国力强盛。</div>
+                    </div>
+                    <div class="sub-period-card">
+                        <div class="sub-period-title">春秋时期</div>
+                        <div class="sub-period-date">前770 - 前476年</div>
+                        <div class="sub-period-desc">周平王东迁洛邑，周天子衰微，诸侯争霸。齐桓公、晋文公、楚庄王等先后称霸。</div>
+                    </div>
+                    <div class="sub-period-card">
+                        <div class="sub-period-title">战国时期</div>
+                        <div class="sub-period-date">前475 - 前221年</div>
+                        <div class="sub-period-desc">七国争雄，变法图强。百家争鸣达到鼎盛，最终秦国统一六国。</div>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <p><strong>春秋五霸：</strong>齐桓公、晋文公、楚庄王、吴王阖闾、越王勾践</p>
+                    <p><strong>战国七雄：</strong>齐、楚、燕、韩、赵、魏、秦</p>
+                </div>
+            </div>
+
+            <div class="detail-card">
+                <div class="detail-title">🧠 诸子百家 · 思想黄金时代</div>
+                <div class="philosopher-section">
+                    <div class="philosopher-card"><div class="philosopher-icon">📚</div><div class="philosopher-name">孔子</div><div class="philosopher-school">儒家</div></div>
+                    <div class="philosopher-card"><div class="philosopher-icon">🌿</div><div class="philosopher-name">老子</div><div class="philosopher-school">道家</div></div>
+                    <div class="philosopher-card"><div class="philosopher-icon">⚔️</div><div class="philosopher-name">韩非子</div><div class="philosopher-school">法家</div></div>
+                    <div class="philosopher-card"><div class="philosopher-icon">⚖️</div><div class="philosopher-name">墨子</div><div class="philosopher-school">墨家</div></div>
+                    <div class="philosopher-card"><div class="philosopher-icon">⚗️</div><div class="philosopher-name">荀子</div><div class="philosopher-school">儒家</div></div>
+                    <div class="philosopher-card"><div class="philosopher-icon">🏹</div><div class="philosopher-name">孙子</div><div class="philosopher-school">兵家</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>⚔️ 三国时期（重点）</h2>
+            <div class="detail-card">
+                <div class="detail-title">🏰 三足鼎立</div>
+                <div class="detail-desc">
+                    三国时期（220年 - 280年）是东汉末年至西晋统一之间的历史时期，
+                    魏、蜀、吴三个政权鼎立，英雄辈出，战争频繁，是中国历史上最具传奇色彩的时代之一。
+                </div>
+
+                <div class="kingdom-grid">
+                    <div class="kingdom-card">
+                        <div class="kingdom-icon">🇦🇹</div>
+                        <div class="kingdom-name">曹魏</div>
+                        <div class="kingdom-desc">220年曹丕称帝，定都洛阳，占据中原，国力最强</div>
+                    </div>
+                    <div class="kingdom-card">
+                        <div class="kingdom-icon">🇧🇷</div>
+                        <div class="kingdom-name">蜀汉</div>
+                        <div class="kingdom-desc">221年刘备称帝，定都成都，以兴复汉室为己任</div>
+                    </div>
+                    <div class="kingdom-card">
+                        <div class="kingdom-icon">🇨🇳</div>
+                        <div class="kingdom-name">东吴</div>
+                        <div class="kingdom-desc">229年孙权称帝，定都建业，据有江南，水军强盛</div>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <p><strong>著名战役：</strong>官渡之战（200年）、赤壁之战（208年）、夷陵之战（222年）</p>
+                    <p><strong>经典故事：</strong>桃园三结义、草船借箭、空城计、三顾茅庐</p>
+                </div>
+            </div>
+
+            <div class="collapse-section">
+                <div class="collapse-header" onclick="toggleCollapse('sanguoEvents')">
+                    <h4>三国重要事件</h4>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="collapse-content" id="sanguoEvents">
+                    <ul class="event-list">
+                        <li class="event-item"><span class="event-year">184年</span><span class="event-content">黄巾起义爆发，东汉名存实亡</span></li>
+                        <li class="event-item"><span class="event-year">200年</span><span class="event-content">官渡之战，曹操击败袁绍</span></li>
+                        <li class="event-item"><span class="event-year">208年</span><span class="event-content">赤壁之战，孙刘联军大败曹操</span></li>
+                        <li class="event-item"><span class="event-year">220年</span><span class="event-content">曹丕称帝，建立魏国，东汉灭亡</span></li>
+                        <li class="event-item"><span class="event-year">221年</span><span class="event-content">刘备称帝，建立蜀汉</span></li>
+                        <li class="event-item"><span class="event-year">229年</span><span class="event-content">孙权称帝，建立东吴</span></li>
+                        <li class="event-item"><span class="event-year">263年</span><span class="event-content">魏灭蜀汉</span></li>
+                        <li class="event-item"><span class="event-year">280年</span><span class="event-content">西晋灭吴，统一中国</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>💡 秦汉时期</h2>
+            <div class="sub-period-grid">
+                <div class="sub-period-card">
+                    <div class="sub-period-title">秦朝</div>
+                    <div class="sub-period-date">前221 - 前206年</div>
+                    <div class="sub-period-desc">秦始皇统一六国，建立中国历史上第一个大一统帝国，统一文字、度量衡、货币。</div>
+                </div>
+                <div class="sub-period-card">
+                    <div class="sub-period-title">西汉</div>
+                    <div class="sub-period-date">前202 - 8年</div>
+                    <div class="sub-period-desc">刘邦建立汉朝，文景之治奠定基础，汉武帝时期国力鼎盛，开通丝绸之路。</div>
+                </div>
+                <div class="sub-period-card">
+                    <div class="sub-period-title">东汉</div>
+                    <div class="sub-period-date">25 - 220年</div>
+                    <div class="sub-period-desc">刘秀重建汉朝，光武中兴，科技文化发展，后期宦官外戚专权，最终分裂为三国。</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🌟 重要成就</h2>
+            <div class="achievement-grid">
+                <div class="achievement-card"><div class="achievement-title">四大发明</div><div class="achievement-period">唐宋时期</div><div class="achievement-desc">造纸术、印刷术、火药、指南针</div></div>
+                <div class="achievement-card"><div class="achievement-title">万里长城</div><div class="achievement-period">秦朝始建</div><div class="achievement-desc">世界七大奇迹之一</div></div>
+                <div class="achievement-card"><div class="achievement-title">大运河</div><div class="achievement-period">隋朝</div><div class="achievement-desc">世界最长人工运河</div></div>
+                <div class="achievement-card"><div class="achievement-title">科举制度</div><div class="achievement-period">隋唐至明清</div><div class="achievement-desc">公平选拔人才的制度</div></div>
+                <div class="achievement-card"><div class="achievement-title">中医中药</div><div class="achievement-period">春秋战国形成</div><div class="achievement-desc">独特的医学体系</div></div>
+                <div class="achievement-card"><div class="achievement-title">丝绸文化</div><div class="achievement-period">汉朝以来</div><div class="achievement-desc">中华文化的象征</div></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📅 重大历史事件</h2>
+            <div class="collapse-section">
+                <div class="collapse-header" onclick="toggleCollapse('majorEvents')">
+                    <h4>中国历史重大事件一览</h4>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="collapse-content" id="majorEvents">
+                    <ul class="event-list">
+                        <li class="event-item"><span class="event-year">前221年</span><span class="event-content">秦始皇统一六国</span></li>
+                        <li class="event-item"><span class="event-year">前206年</span><span class="event-content">秦朝灭亡，楚汉之争开始</span></li>
+                        <li class="event-item"><span class="event-year">前138年</span><span class="event-content">张骞出使西域</span></li>
+                        <li class="event-item"><span class="event-year">25年</span><span class="event-content">刘秀建立东汉</span></li>
+                        <li class="event-item"><span class="event-year">220年</span><span class="event-content">曹丕称帝，三国开始</span></li>
+                        <li class="event-item"><span class="event-year">589年</span><span class="event-content">隋朝统一中国</span></li>
+                        <li class="event-item"><span class="event-year">618年</span><span class="event-content">唐朝建立</span></li>
+                        <li class="event-item"><span class="event-year">960年</span><span class="event-content">宋朝建立</span></li>
+                        <li class="event-item"><span class="event-year">1279年</span><span class="event-content">元朝统一中国</span></li>
+                        <li class="event-item"><span class="event-year">1368年</span><span class="event-content">明朝建立</span></li>
+                        <li class="event-item"><span class="event-year">1644年</span><span class="event-content">明朝灭亡，清军入关</span></li>
+                        <li class="event-item"><span class="event-year">1911年</span><span class="event-content">辛亥革命，清朝灭亡</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>中国历史详细版可视化科普 | 传承五千年文明</p>
+    </footer>
+
+    <script>
+        function toggleCollapse(id) {
+            const content = document.getElementById(id);
+            const icon = document.querySelector('.collapse-icon');
+            content.classList.toggle('active');
+            icon.style.transform = content.classList.contains('active') ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function showDetail(period) {
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(sec => sec.style.display = 'none');
+            document.querySelector('.container').innerHTML += `<div class="section" id="${period}-detail">Detail loading...</div>`;
+        }
+    </script>
+</body>
+</html>

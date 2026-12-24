@@ -1,0 +1,42 @@
+2025.01.04
+（睡前讲故事中…）
+爸爸：从前，在一个森林里面，有三只小猪，你知道他们分别叫什么名字吗？
+大宝：我不知道啊～
+爸爸：分别是大猪、二猪和三猪。他们…💤💤💤
+爸爸：💤💤💤（睡着了）
+大宝：你怎么不讲了呢？
+爸爸：（惊醒过来）哎呀，爸爸太困了，用手机给你听好吗？
+大宝：不行！快讲！
+爸爸：😭😭😭
+
+json格式：
+const chatData = [
+    {
+        title: "2026.05.10 打车回家猜脑筋急转弯",
+        context: "打车回家途中，给宝宝出脑筋急转弯",
+        list: [
+            { speaker: "adult", name: "爸爸", content: "什么水果最忙？" },
+            { speaker: "child", name: "大宝", content: "嗯…（思考中）" },
+            { speaker: "child", name: "小宝", content: "芒果…最忙" },
+            { speaker: "adult", name: "爸爸", content: "（开始以为小宝说了什么跟芒果很像，没想到他说对了）" },
+            { speaker: "adult", name: "妈妈", content: "真棒" }
+        ]
+    },
+    {
+        title: "2026.05.05 从外婆家回广州闲聊",
+        list: [
+            { speaker: "adult", name: "妈妈", content: "外婆家好玩吗？" },
+            { speaker: "child", name: "小宝", content: "好玩" },
+            { speaker: "split", name: "分隔", content: "（过了会儿）" },
+            { speaker: "adult", name: "妈妈", content: "还要不要来？" },
+            { speaker: "child", name: "小宝", content: "不来了" }
+        ]
+    }
+];
+
+
+按照上面“json格式”，整理这份聊天内容，注意项如下：
+1、一定不要改变对话中的任何内容（严格遵守）
+2、开头()中的内容就语境
+3、有些对话中没有以“**：”，代表是spilt。并split一般出现在对话中间，不会在对话最后
+4、发言人“慧慧”改成“大宝”，“佑佑”改成小宝

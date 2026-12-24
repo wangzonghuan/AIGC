@@ -90,8 +90,33 @@ window.MENU_DATA = [
       },
       {
         "type": "file",
+        "name": "孟子",
+        "path": "docs/常识/孟子.html"
+      },
+      {
+        "type": "file",
+        "name": "心经",
+        "path": "docs/常识/心经.html"
+      },
+      {
+        "type": "file",
+        "name": "计算机网络运行逻辑-生活类比",
+        "path": "docs/常识/计算机网络运行逻辑-生活类比.html"
+      },
+      {
+        "type": "file",
+        "name": "论语",
+        "path": "docs/常识/论语.html"
+      },
+      {
+        "type": "file",
         "name": "道德经",
         "path": "docs/常识/道德经.html"
+      },
+      {
+        "type": "file",
+        "name": "金刚经",
+        "path": "docs/常识/金刚经.html"
       }
     ]
   },
@@ -184,9 +209,25 @@ window.MENU_DATA = [
     "name": "生活",
     "children": [
       {
-        "type": "file",
-        "name": "咖啡入门",
-        "path": "docs/生活/咖啡入门.html"
+        "type": "folder",
+        "name": "宝贝成长",
+        "children": [
+          {
+            "type": "file",
+            "name": "2024",
+            "path": "docs/生活/宝贝成长/2024.html"
+          },
+          {
+            "type": "file",
+            "name": "2025",
+            "path": "docs/生活/宝贝成长/2025.html"
+          },
+          {
+            "type": "file",
+            "name": "2026",
+            "path": "docs/生活/宝贝成长/2026.html"
+          }
+        ]
       }
     ]
   },

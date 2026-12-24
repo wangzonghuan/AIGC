@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宝贝成长，搞笑对话</title>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="data/2026.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f1f1f1; /* 微信聊天背景色 */
+            padding: 30px 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        #wholeExportContainer {
+            padding: 10px;
+        }
+
+        .page-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: #3d3d3f;
+            margin-bottom: 40px;
+            margin-top: 10px;
+            border-bottom: 2px solid #07c160; /* 微信绿 */
+            padding-bottom: 10px;
+            position: relative;
+        }
+
+        .title-btn-group {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 10px;
+        }
+
+        .exportAllBtn,
+        .exportWholeBtn {
+            padding: 5px 12px;
+            background: #07c160; /* 微信绿 */
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .exportAllBtn:hover,
+        .exportWholeBtn:hover {
+            background: #06b058; /* 微信绿深色调 */
+        }
+
+        .chat-group {
+            position: relative;
+            padding: 20px 20px;
+        }
+
+        /* 标题+语境：成一个整体 */
+        .group-header {
+            margin-bottom: 20px;
+            padding-left: 5px;
+            border-left: 3px solid #07c160; /* 微信绿 */
+        }
+
+        .group-title {
+            font-size: 24px;
+            color: #000; /* 微信绿 */
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 语境：标题下方、弱区分、更小更淡 */
+        .group-context {
+            font-size: 18px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .exportSingleBtn {
+            padding: 5px 12px;
+            background: #07c160; /* 微信绿 */
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .exportSingleBtn:hover {
+            background: #06b058; /* 微信绿深色调 */
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 20px;
+            width: 100%;
+            flex-direction: column;
+        }
+
+        .message:last-child{
+            margin-bottom: 0px;
+        }
+
+        .message.adult {
+            align-items: flex-start;
+        }
+        .message.child {
+            align-items: flex-end;
+        }
+
+        .name-label {
+            font-size: 18px;
+            color: #888;
+            margin-bottom: 6px;
+            padding: 0 8px;
+        }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: 16px;
+            line-height: 1.7;
+            font-size: 38px;
+            color: #2c2c2c;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            outline: none;
+            white-space: pre-line;
+            max-width: 95%;
+            border: 1px solid #eee;
+        }
+
+        .message.adult .bubble {
+            background: #fff;
+            border-radius: 16px 16px 16px 4px;
+        }
+        .message.child .bubble {
+            background: #d3f9d8; /* 微信聊天绿色气泡 */
+            border-color: #b7eb8f; /* 微信绿浅色调 */
+            border-radius: 16px 16px 4px 16px;
+        }
+
+        .bubble[contenteditable="true"]:focus {
+            border-color: #07c160; /* 微信绿 */
+            background-color: #fffdfa;
+        }
+
+        /* 新增：split分隔线样式 */
+        .split-line {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px 0;
+            width: 100%;
+        }
+        .split-line .line {
+            flex: 1;
+            height: 1px;
+            background-color: #ddd;
+        }
+        .split-line .text {
+            padding: 0 15px;
+            font-size: 18px;
+            color: #999;
+        }
+
+        .tip {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .screenshotWrap {
+            padding: 20px;
+            background: #f1f1f1; /* 微信聊天背景色 */
+            border-radius: 8px;
+        }
+
+        .hideOnExport {
+            display: block;
+        }
+
+        .export-loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 20px 40px;
+            border-radius: 8px;
+            font-size: 16px;
+            z-index: 9999;
+            display: none;
+        }
+
+        .chat-divider {
+            height: 1px;
+            background-color: #ccc;
+            opacity: 0.5;
+            margin: 20px 0;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="wholeExportContainer">
+        <div class="page-title">
+            宝贝成长，搞笑对话
+            <div class="title-btn-group hideOnExport">
+                <button class="exportAllBtn">导出全部</button>
+                <button class="exportWholeBtn">导出整体</button>
+            </div>
+        </div>
+        <div id="chatContainer"></div>
+    </div>
+    <div class="tip">💡 点击文字可编辑 · 每组标题右侧可单独导出图片</div>
+    <div class="export-loading" id="exportLoading">正在导出，请稍候...</div>
+
+    <script>
+        const chatData = DATA;
+
+        // 渲染聊天内容
+        function renderChats() {
+            const chatContainer = document.getElementById('chatContainer');
+            chatContainer.innerHTML = '';
+
+            chatData.forEach((group, groupIndex) => {
+                // 创建聊天组容器
+                const chatGroup = document.createElement('div');
+                chatGroup.className = 'chat-group';
+                chatGroup.id = `chatGroup-${groupIndex}`;
+
+                // 创建组头（标题+语境）
+                const groupHeader = document.createElement('div');
+                groupHeader.className = 'group-header';
+
+                // 组标题
+                const groupTitle = document.createElement('div');
+                groupTitle.className = 'group-title';
+                groupTitle.textContent = group.title;
+
+                // 导出单个按钮
+                const exportSingleBtn = document.createElement('button');
+                exportSingleBtn.className = 'exportSingleBtn hideOnExport';
+                exportSingleBtn.textContent = '导出本组';
+                exportSingleBtn.onclick = () => exportSingleChat(groupIndex);
+                groupTitle.appendChild(exportSingleBtn);
+
+                groupHeader.appendChild(groupTitle);
+
+                // 组语境
+                if (group.context) {
+                    const groupContext = document.createElement('div');
+                    groupContext.className = 'group-context';
+                    groupContext.textContent = group.context;
+                    groupHeader.appendChild(groupContext);
+                }
+
+                
+                chatGroup.appendChild(groupHeader);
+
+                // 渲染消息列表
+                group.list.forEach(msg => {
+                    if (msg.speaker === 'split') {
+                        // 分隔线
+                        const splitLine = document.createElement('div');
+                        splitLine.className = 'split-line';
+                        splitLine.innerHTML = `
+                            <div class="line"></div>
+                            <div class="text">${msg.content}</div>
+                            <div class="line"></div>
+                        `;
+                        chatGroup.appendChild(splitLine);
+                    } else {
+                        // 普通消息
+                        const message = document.createElement('div');
+                        message.className = `message ${msg.speaker}`;
+
+                        // 姓名标签
+                        const nameLabel = document.createElement('div');
+                        nameLabel.className = 'name-label';
+                        nameLabel.textContent = msg.name;
+                        message.appendChild(nameLabel);
+
+                        // 消息气泡
+                        const bubble = document.createElement('div');
+                        bubble.className = 'bubble';
+                        bubble.contentEditable = true;
+                        bubble.textContent = msg.content;
+                        message.appendChild(bubble);
+
+                        chatGroup.appendChild(message);
+                    }
+                });
+
+
+                chatContainer.appendChild(chatGroup);
+
+                // 添加分隔线
+                const divider = document.createElement('div');
+                divider.className = 'chat-divider ';
+                chatContainer.appendChild(divider);
+            });
+        }
+
+        // 隐藏导出相关按钮（导出时）
+        function hideExportElements() {
+            const elements = document.querySelectorAll('.hideOnExport');
+            elements.forEach(el => {
+                el.style.display = 'none';
+            });
+        }
+
+        // 恢复导出相关按钮
+        function showExportElements() {
+            const elements = document.querySelectorAll('.hideOnExport');
+            elements.forEach(el => {
+                el.style.display = '';
+            });
+        }
+
+        // 导出单个聊天组
+        function exportSingleChat(groupIndex) {
+            const loading = document.getElementById('exportLoading');
+            loading.style.display = 'block';
+            
+            // 隐藏按钮
+            hideExportElements();
+
+            setTimeout(async () => {
+                try {
+                    const chatGroup = document.getElementById(`chatGroup-${groupIndex}`);
+                    const canvas = await html2canvas(chatGroup, {
+                        useCORS: true,
+                        scale: 2, // 提高清晰度
+                        logging: false,
+                        backgroundColor: '#f1f1f1'
+                    });
+                    const imgUrl = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.href = imgUrl;
+                    link.download = `${chatData[groupIndex].title}.png`;
+                    link.click();
+                } catch (e) {
+                    alert('导出失败：' + e.message);
+                } finally {
+                    // 恢复按钮
+                    showExportElements();
+                    loading.style.display = 'none';
+                }
+            }, 300); // 延迟确保渲染完成
+        }
+
+        // 导出全部聊天组
+        function exportAllChats() {
+            const loading = document.getElementById('exportLoading');
+            loading.style.display = 'block';
+            
+            // 隐藏按钮
+            hideExportElements();
+
+            setTimeout(async () => {
+                try {
+                    const chatGroups = document.querySelectorAll('.chat-group');
+                    for (let i = 0; i < chatGroups.length; i++) {
+                        const canvas = await html2canvas(chatGroups[i], {
+                            useCORS: true,
+                            scale: 2,
+                            logging: false,
+                            backgroundColor: '#f1f1f1'
+                        });
+                        const imgUrl = canvas.toDataURL('image/png');
+                        const link = document.createElement('a');
+                        link.href = imgUrl;
+                        link.download = `${chatData[i].title}.png`;
+                        link.click();
+                        // 延迟避免浏览器拦截
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                    }
+                } catch (e) {
+                    alert('导出失败：' + e.message);
+                } finally {
+                    showExportElements();
+                    loading.style.display = 'none';
+                }
+            }, 300);
+        }
+
+        // 导出整体（全部内容）
+        function exportWholeChat() {
+            const loading = document.getElementById('exportLoading');
+            loading.style.display = 'block';
+            
+            // 隐藏按钮
+            hideExportElements();
+
+            setTimeout(async () => {
+                try {
+                    const wholeContainer = document.getElementById('wholeExportContainer');
+                    // 滚动到顶部确保内容完整
+                    window.scrollTo(0, 0);
+                    const canvas = await html2canvas(wholeContainer, {
+                        useCORS: true,
+                        scale: 2,
+                        logging: false,
+                        backgroundColor: '#f1f1f1',
+                        windowWidth: wholeContainer.scrollWidth,
+                        windowHeight: wholeContainer.scrollHeight
+                    });
+                    const imgUrl = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.href = imgUrl;
+                    link.download = '宝贝成长，搞笑对话-整体.png';
+                    link.click();
+                } catch (e) {
+                    alert('导出失败：' + e.message);
+                } finally {
+                    showExportElements();
+                    loading.style.display = 'none';
+                }
+            }, 500); // 更长延迟确保整体内容渲染
+        }
+
+        // 初始化
+        window.onload = function() {
+            renderChats();
+            // 绑定导出全部按钮
+            document.querySelector('.exportAllBtn').onclick = exportAllChats;
+            // 绑定导出整体按钮
+            document.querySelector('.exportWholeBtn').onclick = exportWholeChat;
+        };
+    </script>
+</body>
+</html>

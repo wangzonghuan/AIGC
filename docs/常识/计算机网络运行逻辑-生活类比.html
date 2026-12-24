@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>上网，其实就是寄快递 · 计算机网络运行逻辑图解</title>
+<meta name="description" content="用寄快递、打电话、查号台这些生活场景，把计算机网络的分层、封装、寻址、传输讲清楚。">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#0C1526',
+          inksoft: '#1B2A44',
+          paper: '#F7F4EE',
+          kraft: '#C79A63',
+          signal: '#FF6A45',
+          mint: '#2FC1A3'
+        },
+        fontFamily: {
+          sans: ['"Noto Sans SC"', 'system-ui', '-apple-system', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+          serif: ['"Noto Serif SC"', 'Songti SC', 'serif']
+        }
+      }
+    }
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  html { scroll-behavior: smooth; }
+  body { -webkit-font-smoothing: antialiased; }
+  section { scroll-margin-top: 84px; }
+
+  /* 细网格背景 */
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(199,154,99,.10) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(199,154,99,.10) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .grid-bg-light {
+    background-image:
+      linear-gradient(to right, rgba(12,21,38,.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(12,21,38,.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* 入场动效 */
+  .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity .75s cubic-bezier(.16,1,.3,1), transform .75s cubic-bezier(.16,1,.3,1);
+    will-change: opacity, transform;
+  }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* 顶部进度条 */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0;
+    background: linear-gradient(90deg, #FF6A45, #C79A63);
+    z-index: 60; transition: width .12s linear;
+  }
+
+  /* 数据包沿路线飞 */
+  .packet {
+    position: absolute; top: 2px; width: 10px; height: 10px; border-radius: 3px;
+    background: #FF6A45; box-shadow: 0 0 14px rgba(255,106,69,.85);
+    animation: travel 5s linear infinite;
+  }
+  .packet.p2 { animation-delay: 1.1s; background: #2FC1A3; box-shadow: 0 0 14px rgba(47,193,163,.8); }
+  .packet.p3 { animation-delay: 2.3s; }
+  .packet.p4 { animation-delay: 3.4s; background: #F7F4EE; box-shadow: 0 0 14px rgba(247,244,238,.7); }
+  @keyframes travel {
+    0%   { left: 0; opacity: 0; }
+    8%   { opacity: 1; }
+    92%  { opacity: 1; }
+    100% { left: calc(100% - 10px); opacity: 0; }
+  }
+
+  /* 分层标签 */
+  .tab-btn {
+    transition: all .25s ease;
+    white-space: nowrap;
+  }
+  .tab-btn[aria-selected="true"] {
+    background: #0C1526; color: #F7F4EE; border-color: #0C1526;
+  }
+
+  /* 封装条 */
+  .pack-item {
+    opacity: 0; transform: translateY(14px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .pack-item.show { opacity: 1; transform: none; }
+
+  /* 旅程步骤 */
+  .step { transition: opacity .5s ease; opacity: .38; }
+  .step.on { opacity: 1; }
+  .step .dot {
+    transition: all .4s ease;
+    background: #F7F4EE; border: 2px solid rgba(12,21,38,.20);
+  }
+  .step.on .dot {
+    background: #FF6A45; border-color: #FF6A45;
+    box-shadow: 0 0 0 5px rgba(255,106,69,.16);
+  }
+
+  /* 角色卡 hover */
+  .role-card {
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+  }
+  .role-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px -22px rgba(12,21,38,.55);
+    border-color: rgba(255,106,69,.55);
+  }
+
+  details.faq[open] summary .plus { transform: rotate(45deg); }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary .plus { transition: transform .3s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1 !important; transform: none !important; }
+    .packet { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body class="bg-paper text-ink font-sans">
+
+<div id="progress"></div>
+
+<!-- 导航 -->
+<header class="fixed top-0 inset-x-0 z-50 backdrop-blur-md bg-paper/85 border-b border-ink/10">
+  <nav class="max-w-6xl mx-auto px-5 h-[68px] flex items-center justify-between">
+    <a href="#top" class="flex items-center gap-2.5 group">
+      <span class="w-8 h-8 rounded-lg bg-ink text-paper flex items-center justify-center font-serif font-bold text-sm">网</span>
+      <span class="font-serif font-bold tracking-wide text-[15px]">上网，就是寄快递</span>
+    </a>
+    <div class="hidden md:flex items-center gap-7 text-[13px] text-ink/70">
+      <a href="#why" class="hover:text-signal transition">为什么</a>
+      <a href="#layers" class="hover:text-signal transition">分层</a>
+      <a href="#pack" class="hover:text-signal transition">封装</a>
+      <a href="#journey" class="hover:text-signal transition">一次旅程</a>
+      <a href="#roles" class="hover:text-signal transition">角色表</a>
+      <a href="#faq" class="hover:text-signal transition">疑问</a>
+    </div>
+    <a href="#journey" class="text-[13px] px-4 py-2 rounded-full bg-ink text-paper hover:bg-signal transition">看完整流程</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- 首屏 -->
+  <section class="relative overflow-hidden bg-ink text-paper pt-[68px]">
+    <div class="absolute inset-0 grid-bg opacity-60 pointer-events-none"></div>
+    <div class="absolute -top-40 -right-24 w-[520px] h-[520px] rounded-full bg-signal/15 blur-[110px] pointer-events-none"></div>
+    <div class="absolute -bottom-48 -left-24 w-[420px] h-[420px] rounded-full bg-mint/10 blur-[110px] pointer-events-none"></div>
+
+    <div class="relative max-w-6xl mx-auto px-5 pt-16 pb-20 md:pt-24 md:pb-28">
+      <p class="text-[12px] tracking-[.32em] text-kraft mb-6 reveal">计算机网络 · 图解导读</p>
+
+      <h1 class="font-serif font-black leading-[1.14] text-[34px] sm:text-5xl md:text-[64px] reveal">
+        你点开一个网页，<br>
+        和<span class="text-signal">寄一个快递</span>，<br class="sm:hidden">几乎是同一件事。
+      </h1>
+
+      <p class="mt-7 max-w-2xl text-[15px] md:text-base leading-loose text-paper/70 reveal">
+        数据不会"飞"过去。它要被贴上地址、拆成小包、交给一站站的分拣中心、被签收、丢了再重发，
+        最后在你眼前拼成一张完整的页面。下面这套图解，把《计算机网络》里的名词一个个换回生活里能摸到的东西。
+      </p>
+
+      <!-- 路线动画 -->
+      <div class="mt-14 md:mt-16 reveal">
+        <div class="relative h-8">
+          <div class="absolute left-0 right-0 top-[7px] h-[2px] bg-gradient-to-r from-paper/10 via-kraft/70 to-paper/10"></div>
+          <div class="absolute inset-0">
+            <span class="packet"></span>
+            <span class="packet p2"></span>
+            <span class="packet p3"></span>
+            <span class="packet p4"></span>
+          </div>
+        </div>
+        <div class="grid grid-cols-5 gap-1 mt-2">
+          <div class="flex flex-col items-center gap-2 text-center">
+            <span class="w-3.5 h-3.5 rounded-full bg-kraft ring-4 ring-ink"></span>
+            <span class="text-[11px] md:text-xs text-paper/80">你的手机</span>
+          </div>
+          <div class="flex flex-col items-center gap-2 text-center">
+            <span class="w-3.5 h-3.5 rounded-full bg-kraft/80 ring-4 ring-ink"></span>
+            <span class="text-[11px] md:text-xs text-paper/80">家里路由器</span>
+          </div>
+          <div class="flex flex-col items-center gap-2 text-center">
+            <span class="w-3.5 h-3.5 rounded-full bg-kraft/70 ring-4 ring-ink"></span>
+            <span class="text-[11px] md:text-xs text-paper/80">运营商</span>
+          </div>
+          <div class="flex flex-col items-center gap-2 text-center">
+            <span class="w-3.5 h-3.5 rounded-full bg-kraft/60 ring-4 ring-ink"></span>
+            <span class="text-[11px] md:text-xs text-paper/80">骨干网</span>
+          </div>
+          <div class="flex flex-col items-center gap-2 text-center">
+            <span class="w-3.5 h-3.5 rounded-full bg-mint ring-4 ring-ink"></span>
+            <span class="text-[11px] md:text-xs text-paper/80">服务器</span>
+          </div>
+        </div>
+        <p class="mt-6 text-[12px] text-paper/45 text-center">一串 0 和 1，正在这条路上接力</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 为什么需要网络 -->
+  <section id="why" class="py-20 md:py-28">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="max-w-3xl reveal">
+        <p class="text-[12px] tracking-[.3em] text-signal mb-4">01 · 它到底在解决什么</p>
+        <h2 class="font-serif font-black text-[28px] md:text-[40px] leading-snug">网络只解决一件事：<br class="hidden md:block">把一句话，准确送到一台陌生机器手里。</h2>
+        <p class="mt-6 text-[15px] leading-loose text-ink/70">
+          难的不是"送"，难的是中间隔着几十个你不认识的中转站、路上还会堵、包裹还会丢、收件地址还会变。
+          于是人们把这件事拆成了三份工作——这也是整本教材的骨架。
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5 mt-12">
+        <article class="reveal rounded-2xl border border-ink/10 bg-white/60 p-7">
+          <div class="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center font-serif font-bold">1</div>
+          <h3 class="font-serif font-bold text-lg mt-5">找到对方</h3>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-2.5">你得知道对方的"门牌号"。就像寄快递前，先得查到收件地址。</p>
+          <p class="text-[12px] text-signal mt-4">DNS · IP 地址</p>
+        </article>
+        <article class="reveal rounded-2xl border border-ink/10 bg-white/60 p-7">
+          <div class="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center font-serif font-bold">2</div>
+          <h3 class="font-serif font-bold text-lg mt-5">说清楚</h3>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-2.5">两边得说同一种话，不然收到了也看不懂。这叫"约定"，也就是协议。</p>
+          <p class="text-[12px] text-signal mt-4">HTTP · TCP · 分层</p>
+        </article>
+        <article class="reveal rounded-2xl border border-ink/10 bg-white/60 p-7">
+          <div class="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center font-serif font-bold">3</div>
+          <h3 class="font-serif font-bold text-lg mt-5">保证送到</h3>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-2.5">大件拆小件、编号、签收、丢件补寄。少一件，收件人就拼不出全貌。</p>
+          <p class="text-[12px] text-signal mt-4">分组交换 · 重传 · 校验</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分层 -->
+  <section id="layers" class="py-20 md:py-28 bg-white/50 border-y border-ink/10">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="max-w-3xl reveal">
+        <p class="text-[12px] tracking-[.3em] text-signal mb-4">02 · 分层</p>
+        <h2 class="font-serif font-black text-[28px] md:text-[40px] leading-snug">一层只管一件事，像寄快递时的五个岗位</h2>
+        <p class="mt-6 text-[15px] leading-loose text-ink/70">
+          为什么非要分层？因为没人能一个人干完所有事。<strong class="text-ink">分层最大的好处是：换卡车不用改收件地址。</strong>
+          换成网络语言就是——换成 WiFi 不用改网址，升级光纤不用改微信。
+        </p>
+      </div>
+
+      <!-- 标签 -->
+      <div class="mt-10 flex gap-2 overflow-x-auto pb-2 reveal" role="tablist" aria-label="网络分层">
+        <button class="tab-btn px-4 py-2.5 rounded-full border border-ink/15 text-[13px] bg-white" role="tab" aria-selected="true" data-tab="0">应用层 <span class="opacity-50 ml-1">写信</span></button>
+        <button class="tab-btn px-4 py-2.5 rounded-full border border-ink/15 text-[13px] bg-white" role="tab" aria-selected="false" data-tab="1">传输层 <span class="opacity-50 ml-1">签收</span></button>
+        <button class="tab-btn px-4 py-2.5 rounded-full border border-ink/15 text-[13px] bg-white" role="tab" aria-selected="false" data-tab="2">网络层 <span class="opacity-50 ml-1">地址</span></button>
+        <button class="tab-btn px-4 py-2.5 rounded-full border border-ink/15 text-[13px] bg-white" role="tab" aria-selected="false" data-tab="3">链路层 <span class="opacity-50 ml-1">这一程</span></button>
+        <button class="tab-btn px-4 py-2.5 rounded-full border border-ink/15 text-[13px] bg-white" role="tab" aria-selected="false" data-tab="4">物理层 <span class="opacity-50 ml-1">公路</span></button>
+      </div>
+
+      <!-- 面板 -->
+      <div class="mt-6 reveal">
+        <div class="tab-panel" data-panel="0">
+          <div class="grid md:grid-cols-[1.1fr_1fr] gap-0 rounded-3xl overflow-hidden border border-ink/10">
+            <div class="bg-ink text-paper p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-kraft">生活场景</p>
+              <p class="font-serif font-bold text-2xl md:text-[30px] mt-4 leading-snug">你写在信纸上的那段话</p>
+              <p class="text-[13.5px] leading-relaxed text-paper/65 mt-4">
+                信里到底写了什么、用中文还是英文、是问候还是下单——这是"内容"层面的事，邮局不管。
+              </p>
+              <p class="text-[12px] text-paper/40 mt-6">你不关心卡车怎么走，卡车也不关心你写了什么。</p>
+            </div>
+            <div class="bg-white p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-signal">技术对应</p>
+              <h3 class="font-serif font-bold text-xl mt-4">应用层 Application</h3>
+              <p class="text-[13.5px] leading-relaxed text-ink/70 mt-3">
+                浏览器和服务器之间约定的"说话格式"：我要哪个页面、用什么格式给我、带上我的登录凭证。
+              </p>
+              <div class="flex flex-wrap gap-2 mt-5 text-[12px]">
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">HTTP / HTTPS</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">DNS</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">SMTP 邮件</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">HTML / JSON</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="1">
+          <div class="grid md:grid-cols-[1.1fr_1fr] gap-0 rounded-3xl overflow-hidden border border-ink/10">
+            <div class="bg-ink text-paper p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-kraft">生活场景</p>
+              <p class="font-serif font-bold text-2xl md:text-[30px] mt-4 leading-snug">挂号信要签收，明信片丢了就算了</p>
+              <p class="text-[13.5px] leading-relaxed text-paper/65 mt-4">
+                重要文件走挂号：编号、签收、丢了补寄，慢一点但一定到。<br>
+                发张明信片：不签收，丢了就丢了——反正再拍一张也行。
+              </p>
+              <p class="text-[12px] text-paper/40 mt-6">"要不要签收"，就是 TCP 和 UDP 的分界线。</p>
+            </div>
+            <div class="bg-white p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-signal">技术对应</p>
+              <h3 class="font-serif font-bold text-xl mt-4">传输层 Transport</h3>
+              <p class="text-[13.5px] leading-relaxed text-ink/70 mt-3">
+                把数据切成段、编上号，保证对方按顺序收齐；还要区分"这是给哪个程序的"——也就是端口号。
+              </p>
+              <div class="flex flex-wrap gap-2 mt-5 text-[12px]">
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">TCP 保证不丢</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">UDP 快但可能丢</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">端口 80 / 443</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="2">
+          <div class="grid md:grid-cols-[1.1fr_1fr] gap-0 rounded-3xl overflow-hidden border border-ink/10">
+            <div class="bg-ink text-paper p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-kraft">生活场景</p>
+              <p class="font-serif font-bold text-2xl md:text-[30px] mt-4 leading-snug">快递单上的收件地址</p>
+              <p class="text-[13.5px] leading-relaxed text-paper/65 mt-4">
+                "上海市浦东新区 XX 路 88 号 3 单元 501"——分拣中心只看这串字，不看箱子里面是什么。
+              </p>
+              <p class="text-[12px] text-paper/40 mt-6">地址写得对，包裹就能一站站被转运过去。</p>
+            </div>
+            <div class="bg-white p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-signal">技术对应</p>
+              <h3 class="font-serif font-bold text-xl mt-4">网络层 Network</h3>
+              <p class="text-[13.5px] leading-relaxed text-ink/70 mt-3">
+                IP 地址负责"从哪台机器到哪台机器"，路由器负责"下一步该交给谁"。它不保证送达，只负责尽力转发。
+              </p>
+              <div class="flex flex-wrap gap-2 mt-5 text-[12px]">
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">IP 地址</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">路由器</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">分组 / 一跳一跳</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="3">
+          <div class="grid md:grid-cols-[1.1fr_1fr] gap-0 rounded-3xl overflow-hidden border border-ink/10">
+            <div class="bg-ink text-paper p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-kraft">生活场景</p>
+              <p class="font-serif font-bold text-2xl md:text-[30px] mt-4 leading-snug">负责"这一段"的那位快递员</p>
+              <p class="text-[13.5px] leading-relaxed text-paper/65 mt-4">
+                从你家到小区驿站，是这位小哥；从驿站到分拣中心，换了别人。每换一程，交接的人就变了。
+              </p>
+              <p class="text-[12px] text-paper/40 mt-6">只负责相邻两站之间，管不了全程。</p>
+            </div>
+            <div class="bg-white p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-signal">技术对应</p>
+              <h3 class="font-serif font-bold text-xl mt-4">链路层 Data Link</h3>
+              <p class="text-[13.5px] leading-relaxed text-ink/70 mt-3">
+                用 MAC 地址在同一段网络里把帧送到隔壁设备：你的手机到路由器、路由器到光猫，一跳一跳换手。
+              </p>
+              <div class="flex flex-wrap gap-2 mt-5 text-[12px]">
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">以太网 / WiFi</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">MAC 地址</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">交换机</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="4">
+          <div class="grid md:grid-cols-[1.1fr_1fr] gap-0 rounded-3xl overflow-hidden border border-ink/10">
+            <div class="bg-ink text-paper p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-kraft">生活场景</p>
+              <p class="font-serif font-bold text-2xl md:text-[30px] mt-4 leading-snug">公路、卡车、航线</p>
+              <p class="text-[13.5px] leading-relaxed text-paper/65 mt-4">
+                真正让包裹移动的，是路和车。路越宽、车越多，同时能跑的量就越大——这就是"带宽"。
+              </p>
+              <p class="text-[12px] text-paper/40 mt-6">这一段没有"地址"的概念，只有物理的搬运。</p>
+            </div>
+            <div class="bg-white p-8 md:p-10">
+              <p class="text-[11px] tracking-[.28em] text-signal">技术对应</p>
+              <h3 class="font-serif font-bold text-xl mt-4">物理层 Physical</h3>
+              <p class="text-[13.5px] leading-relaxed text-ink/70 mt-3">
+                把 0 和 1 变成电信号、光脉冲或电磁波，在网线、光纤、空气里真正跑起来。
+              </p>
+              <div class="flex flex-wrap gap-2 mt-5 text-[12px]">
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">光纤</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">网线 / 双绞线</span>
+                <span class="px-2.5 py-1 rounded-md bg-ink/5">WiFi 无线电波</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-8 text-[13px] text-ink/50 reveal">口诀：<span class="text-ink">内容 → 签收 → 地址 → 这一程 → 公路</span>。从上往下，每层只跟对面的同一层"对话"。</p>
+    </div>
+  </section>
+
+  <!-- 封装 -->
+  <section id="pack" class="py-20 md:py-28">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="max-w-3xl reveal">
+        <p class="text-[12px] tracking-[.3em] text-signal mb-4">03 · 封装与解封装</p>
+        <h2 class="font-serif font-black text-[28px] md:text-[40px] leading-snug">每下一层，就在外面再套一个信封</h2>
+        <p class="mt-6 text-[15px] leading-loose text-ink/70">
+          你写好的"你好"不会直接上路。它会被一层层加上说明，像寄件时在箱子上贴面单、再套防水袋、再装进周转筐。
+          点下面的按钮看这个过程——注意最后它已经不是文字，而是电信号了。
+        </p>
+      </div>
+
+      <div class="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-8 items-start">
+        <div class="reveal">
+          <div id="packStack" class="space-y-3">
+            <div class="pack-item" data-step="1">
+              <div class="rounded-xl border border-ink/12 bg-white p-4 md:p-5 flex items-start gap-4">
+                <span class="shrink-0 w-9 h-9 rounded-lg bg-ink text-paper flex items-center justify-center text-[13px] font-bold">起</span>
+                <div>
+                  <p class="font-serif font-bold text-[15px]">真正的内容：<span class="text-signal">你好</span></p>
+                  <p class="text-[12.5px] text-ink/55 mt-1">用户要发送的那几个字节，最初就这么点东西。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pack-item" data-step="2">
+              <div class="rounded-xl border-l-4 border-l-signal border border-ink/10 bg-white p-4 md:p-5 pl-4">
+                <p class="text-[11px] tracking-[.2em] text-signal">第 1 层 · 应用层加头</p>
+                <p class="font-serif font-bold text-[15px] mt-1.5">"我要什么"—— HTTP 请求头</p>
+                <p class="text-[12.5px] text-ink/55 mt-1.5">相当于在信纸外面加一张便条：<span class="text-ink/80">GET /index.html，请用网页格式给我</span>。</p>
+              </div>
+            </div>
+
+            <div class="pack-item" data-step="3">
+              <div class="rounded-xl border-l-4 border-l-mint border border-ink/10 bg-white p-4 md:p-5 pl-4">
+                <p class="text-[11px] tracking-[.2em] text-mint">第 2 层 · 传输层加头</p>
+                <p class="font-serif font-bold text-[15px] mt-1.5">"给谁、第几件、要不要签收"—— TCP 头</p>
+                <p class="text-[12.5px] text-ink/55 mt-1.5">相当于贴上快递单号与序号：<span class="text-ink/80">第 3 件，共 7 件，送到 443 号房间，请签收</span>。</p>
+              </div>
+            </div>
+
+            <div class="pack-item" data-step="4">
+              <div class="rounded-xl border-l-4 border-l-kraft border border-ink/10 bg-white p-4 md:p-5 pl-4">
+                <p class="text-[11px] tracking-[.2em] text-kraft">第 3 层 · 网络层加头</p>
+                <p class="font-serif font-bold text-[15px] mt-1.5">"从哪台机器到哪台机器"—— IP 头</p>
+                <p class="text-[12.5px] text-ink/55 mt-1.5">相当于在最外层写下完整收件地址：<span class="text-ink/80">192.168.1.7 → 93.184.216.34</span>。</p>
+              </div>
+            </div>
+
+            <div class="pack-item" data-step="5">
+              <div class="rounded-xl border-l-4 border-l-ink/40 border border-ink/10 bg-white p-4 md:p-5 pl-4">
+                <p class="text-[11px] tracking-[.2em] text-ink/45">第 4 层 · 链路层加头</p>
+                <p class="font-serif font-bold text-[15px] mt-1.5">"这一程交给谁"—— 帧头与 MAC 地址</p>
+                <p class="text-[12.5px] text-ink/55 mt-1.5">相当于写上这一段的快递员编号：<span class="text-ink/80">先交给家里的路由器</span>。注意：换一站就换一个。</p>
+              </div>
+            </div>
+
+            <div class="pack-item" data-step="6">
+              <div class="rounded-xl border border-dashed border-signal/60 bg-signal/5 p-4 md:p-5">
+                <p class="text-[11px] tracking-[.2em] text-signal">第 5 层 · 物理层</p>
+                <p class="font-serif font-bold text-[15px] mt-1.5">"变成能跑的东西"—— 一串 0 和 1</p>
+                <p class="text-[12.5px] text-ink/55 mt-1.5">到这里，"你好"已经看不见了，只剩光纤里一闪一闪的光。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 mt-7">
+            <button id="btnPack" class="px-5 py-2.5 rounded-full bg-ink text-paper text-[13.5px] hover:bg-signal transition">开始打包</button>
+            <button id="btnUnpack" class="px-5 py-2.5 rounded-full border border-ink/20 text-[13.5px] hover:border-signal hover:text-signal transition">对方拆包</button>
+            <button id="btnReset" class="px-5 py-2.5 rounded-full text-[13.5px] text-ink/45 hover:text-ink transition">重来</button>
+          </div>
+        </div>
+
+        <aside class="reveal rounded-2xl bg-ink text-paper p-7 md:p-8">
+          <p class="text-[11px] tracking-[.28em] text-kraft">记住这点就够了</p>
+          <p class="font-serif text-[19px] leading-[1.65] mt-4">
+            加头，是为了让<span class="text-signal">下一站的人</span>知道该怎么办；<br>
+            拆头，是因为收件人只想要里面那句话。
+          </p>
+          <hr class="border-paper/15 my-6">
+          <p class="text-[13px] leading-relaxed text-paper/60">
+            一台路由器只拆到"地址"那一层，看完就转发，从不拆开你的信；
+            只有最终那台服务器，才会一层层拆到底，读到"你好"。
+          </p>
+          <p class="text-[12px] text-paper/35 mt-5">所以别人偷看你的内容，只能在自己那台机器上做手脚——这也是 HTTPS 存在的原因。</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 旅程 -->
+  <section id="journey" class="py-20 md:py-28 bg-ink text-paper relative overflow-hidden">
+    <div class="absolute inset-0 grid-bg opacity-40 pointer-events-none"></div>
+    <div class="relative max-w-4xl mx-auto px-5">
+      <div class="reveal">
+        <p class="text-[12px] tracking-[.3em] text-kraft mb-4">04 · 一次完整的旅程</p>
+        <h2 class="font-serif font-black text-[28px] md:text-[40px] leading-snug">按下回车到看见网页，中间发生了什么</h2>
+        <p class="mt-5 text-[14.5px] leading-loose text-paper/60">八步，通常不到一秒。滚动往下看。</p>
+      </div>
+
+      <ol id="steps" class="mt-12 relative space-y-9">
+        <div id="rail" class="absolute left-[13px] top-2 bottom-2 w-px bg-paper/15"></div>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">1</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">不知道地址，先去"查号台"</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            你输入 <span class="text-paper/90">www.example.com</span>，电脑并不知道它在哪，于是先问 DNS：这个网址对应的门牌号是多少？
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：打 114 查一家店的电话。 · <span class="text-paper/45">DNS 解析</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">2</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">先确认"喂，你听得到吗"</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            拿到 IP 后不着急发内容，双方先打个招呼、确认彼此都能收发。三次一问一答，连接才算建立。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：打电话先说"喂？听得到吗？"——对方答"听得到"，你才继续讲。 · <span class="text-paper/45">TCP 三次握手</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">3</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">把需求写成一句话</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            浏览器发出请求：我要首页，我支持这些格式，请把内容给我。同时附上登录凭证，让服务器认出你是谁。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：写清"请寄一份最新产品目录给我"。 · <span class="text-paper/45">HTTP 请求 + Cookie</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">4</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">大件拆成很多小包裹</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            一个网页可能有几 MB，一次搬不动。于是切成很多小块，每块编上序号，各自独立上路。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：搬家时把沙发、书柜拆成十几个纸箱，分别寄。 · <span class="text-paper/45">分组交换 / 分片</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">5</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">一站一站被转发</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            包裹先到家里路由器，再到运营商，再到骨干网。每台路由器只做一件事：看地址，决定下一站交给谁。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：分拣中心只看面单上的城市，往对应方向扔。 · <span class="text-paper/45">路由 / 跳数</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">6</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">到了，签收并回话</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            服务器按序号把包拼回去，确认完整，然后回一个"收到"，再把你要的内容按同样方式寄回来。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：收件人核对箱数，签收，并回寄一份资料。 · <span class="text-paper/45">确认应答 ACK</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">7</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">丢了的，补寄一份</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            路上堵、线路断、信号差，都可能让某个包消失。等不到签收，发送方就再寄一次——只补丢的那一件。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：快递显示"异常"，商家给你补发。 · <span class="text-paper/45">超时重传</span></p>
+        </li>
+
+        <li class="step pl-12 relative">
+          <span class="dot absolute left-0 top-1.5 w-[27px] h-[27px] rounded-full flex items-center justify-center text-[11px] font-bold text-ink">8</span>
+          <h3 class="font-serif font-bold text-lg md:text-xl">边收边拼，页面就"长"出来了</h3>
+          <p class="text-[13.5px] leading-relaxed text-paper/65 mt-2">
+            浏览器不会等全部到齐才动手。文字先到就先显示，图片随后补上，所以你会看到页面一点点地浮现。
+          </p>
+          <p class="text-[12px] text-kraft mt-2.5">生活类比：宜家的家具，零件到一件就装一件。 · <span class="text-paper/45">流式渲染 / 并行加载</span></p>
+        </li>
+      </ol>
+
+      <div class="mt-14 rounded-2xl border border-paper/15 p-6 md:p-8 reveal">
+        <p class="font-serif text-lg md:text-xl leading-relaxed">
+          同一条路上，此刻正有几十亿个这样的包裹在跑。没有总指挥，只有无数台机器各自遵守约定。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 角色表 -->
+  <section id="roles" class="py-20 md:py-28">
+    <div class="max-w-6xl mx-auto px-5">
+      <div class="max-w-3xl reveal">
+        <p class="text-[12px] tracking-[.3em] text-signal mb-4">05 · 名词对照</p>
+        <h2 class="font-serif font-black text-[28px] md:text-[40px] leading-snug">每个拗口的名词，都有个熟悉的身份</h2>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">DNS 服务器</p>
+          <p class="font-serif font-bold text-lg mt-2">114 查号台</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">你不记得店家的电话，报个名字它帮你查。它只查号，不卖东西。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">IP 地址</p>
+          <p class="font-serif font-bold text-lg mt-2">门牌号</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">全世界唯一，会随你搬家而变。换城市住，门牌号当然不一样。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">MAC 地址</p>
+          <p class="font-serif font-bold text-lg mt-2">身份证号</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">跟着设备走，不跟着位置走；但只在"这一段路"里被认。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">端口号</p>
+          <p class="font-serif font-bold text-lg mt-2">房间号</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">同一个地址里住着很多户，得说清找哪一间：网站是 443，邮件是 25。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">路由器</p>
+          <p class="font-serif font-bold text-lg mt-2">分拣中心</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">不看箱子里装了什么，只看面单，决定往哪个方向发车。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">交换机</p>
+          <p class="font-serif font-bold text-lg mt-2">小区快递柜</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">在同一个小区里把包裹分到对应楼栋，不出大门。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">网关</p>
+          <p class="font-serif font-bold text-lg mt-2">小区大门</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">出门必经之地。所有"寄到外面去"的东西都要从这儿过一遍。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">防火墙</p>
+          <p class="font-serif font-bold text-lg mt-2">门卫</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">按名单放行。名单上没写的人，敲再多遍门也不开。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">NAT</p>
+          <p class="font-serif font-bold text-lg mt-2">公司前台总机</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">外面只有一个总机号，里面几十个人共用；打进来再由前台转分机。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">CDN</p>
+          <p class="font-serif font-bold text-lg mt-2">各地前置仓</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">把常见货提前放到你家附近，下单当天就到，不用从总部发。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">缓存</p>
+          <p class="font-serif font-bold text-lg mt-2">抽屉里的常用药</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">用过一次的，先存手边。但过期了（内容更新）就得重新去拿。</p>
+        </div>
+        <div class="role-card reveal rounded-2xl border border-ink/10 bg-white p-6">
+          <p class="text-[11px] tracking-[.2em] text-signal">HTTPS 加密</p>
+          <p class="font-serif font-bold text-lg mt-2">带锁的保险箱</p>
+          <p class="text-[13px] text-ink/60 mt-2 leading-relaxed">中转站可以搬箱子，但打不开；只有收件人有钥匙。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 对照表 -->
+  <section class="py-16 md:py-20 bg-white/60 border-y border-ink/10">
+    <div class="max-w-5xl mx-auto px-5">
+      <h2 class="font-serif font-black text-[24px] md:text-[32px] reveal">一张表看完：快递单 vs 数据包</h2>
+      <div class="mt-8 overflow-x-auto rounded-2xl border border-ink/10 bg-white reveal">
+        <table class="w-full text-left text-[13.5px] min-w-[620px]">
+          <thead class="bg-ink text-paper">
+            <tr>
+              <th class="px-5 py-4 font-medium">快递世界</th>
+              <th class="px-5 py-4 font-medium">网络世界</th>
+              <th class="px-5 py-4 font-medium">为什么要这样</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ink/8">
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">收件地址</td><td class="px-5 py-3.5 text-signal">IP 地址</td><td class="px-5 py-3.5 text-ink/60">全世界唯一，靠它决定往哪走</td></tr>
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">收件人手机号</td><td class="px-5 py-3.5 text-signal">端口号</td><td class="px-5 py-3.5 text-ink/60">同一个地址里，找到具体哪个程序</td></tr>
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">这一程的快递员</td><td class="px-5 py-3.5 text-signal">MAC 地址</td><td class="px-5 py-3.5 text-ink/60">只管相邻两站，换一站就换人</td></tr>
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">拆成多件寄</td><td class="px-5 py-3.5 text-signal">分组交换</td><td class="px-5 py-3.5 text-ink/60">谁的路先空出来，谁就先走</td></tr>
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">签收单</td><td class="px-5 py-3.5 text-signal">确认应答</td><td class="px-5 py-3.5 text-ink/60">没收到回话，就知道该重发</td></tr>
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">保价与加急</td><td class="px-5 py-3.5 text-signal">优先级 QoS</td><td class="px-5 py-3.5 text-ink/60">视频通话比下载文件更怕等</td></tr>
+            <tr class="hover:bg-paper/70 transition"><td class="px-5 py-3.5">到付与验货</td><td class="px-5 py-3.5 text-signal">加密与校验</td><td class="px-5 py-3.5 text-ink/60">确认没被拆过、没被改过</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 疑问 -->
+  <section id="faq" class="py-20 md:py-28">
+    <div class="max-w-3xl mx-auto px-5">
+      <div class="reveal">
+        <p class="text-[12px] tracking-[.3em] text-signal mb-4">06 · 常见疑问</p>
+        <h2 class="font-serif font-black text-[28px] md:text-[40px] leading-snug">用这套类比，几个常见问题就通了</h2>
+      </div>
+
+      <div class="mt-9 space-y-3 reveal">
+        <details class="faq group rounded-2xl border border-ink/10 bg-white p-5 md:p-6" open>
+          <summary class="flex items-start justify-between gap-4 cursor-pointer list-none">
+            <span class="font-serif font-bold text-[16px]">为什么网页是一块块"长"出来的？</span>
+            <span class="plus text-signal text-xl leading-none shrink-0">+</span>
+          </summary>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-3.5">
+            因为页面被拆成了很多个小包，还来自不同地方（图片可能在 CDN）。哪个先到就先画哪个，不用等全部齐活。
+            这就是"先到先装"的分组交换带来的直接体验。
+          </p>
+        </details>
+
+        <details class="faq group rounded-2xl border border-ink/10 bg-white p-5 md:p-6">
+          <summary class="flex items-start justify-between gap-4 cursor-pointer list-none">
+            <span class="font-serif font-bold text-[16px]">同一个 WiFi，为什么有人快有人慢？</span>
+            <span class="plus text-signal text-xl leading-none shrink-0">+</span>
+          </summary>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-3.5">
+            带宽是"路的宽度"，不是"车的速度"。一条路大家共用，谁在同时搬大件，别人就得排队。
+            另外，信号差的地方相当于路被压窄了，包裹要多寄几遍才成功。
+          </p>
+        </details>
+
+        <details class="faq group rounded-2xl border border-ink/10 bg-white p-5 md:p-6">
+          <summary class="flex items-start justify-between gap-4 cursor-pointer list-none">
+            <span class="font-serif font-bold text-[16px]">换了个地方，IP 变了，为什么账号还在？</span>
+            <span class="plus text-signal text-xl leading-none shrink-0">+</span>
+          </summary>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-3.5">
+            因为"你是谁"不靠 IP 判断。IP 只是门牌号，今天住这儿明天住那儿；身份存在服务器那边的一张小纸条（Cookie / Token）里，你走到哪它跟到哪。
+          </p>
+        </details>
+
+        <details class="faq group rounded-2xl border border-ink/10 bg-white p-5 md:p-6">
+          <summary class="flex items-start justify-between gap-4 cursor-pointer list-none">
+            <span class="font-serif font-bold text-[16px]">为什么"重启路由器"经常有用？</span>
+            <span class="plus text-signal text-xl leading-none shrink-0">+</span>
+          </summary>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-3.5">
+            相当于让分拣中心清空积压、重新确认各家地址、重新选一条路。排队太久的包裹被丢掉，卡住的连接被重置，一切从头开始。
+          </p>
+        </details>
+
+        <details class="faq group rounded-2xl border border-ink/10 bg-white p-5 md:p-6">
+          <summary class="flex items-start justify-between gap-4 cursor-pointer list-none">
+            <span class="font-serif font-bold text-[16px]">视频通话会卡，下载却不卡，为什么？</span>
+            <span class="plus text-signal text-xl leading-none shrink-0">+</span>
+          </summary>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-3.5">
+            两者选了不同的"寄法"。视频通信用 UDP：宁可丢一帧，也不停下来等补件，因为迟到一秒钟的画面毫无意义。
+            下载用 TCP：必须一件不少地补齐，慢一点但要完整。
+          </p>
+        </details>
+
+        <details class="faq group rounded-2xl border border-ink/10 bg-white p-5 md:p-6">
+          <summary class="flex items-start justify-between gap-4 cursor-pointer list-none">
+            <span class="font-serif font-bold text-[16px]">明明显示"无网络"，为什么还能收到微信？</span>
+            <span class="plus text-signal text-xl leading-none shrink-0">+</span>
+          </summary>
+          <p class="text-[13.5px] leading-relaxed text-ink/65 mt-3.5">
+            显示的"无网络"往往只代表探测失败，实际链路可能已经在悄悄恢复；再加上手机和服务器之间维持着一条长连接，
+            消息一到就被推送过来，和你手动刷新网页是两条路。
+          </p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结语 -->
+  <section class="py-20 md:py-28 bg-ink text-paper relative overflow-hidden">
+    <div class="absolute inset-0 grid-bg opacity-40 pointer-events-none"></div>
+    <div class="relative max-w-4xl mx-auto px-5 text-center">
+      <p class="text-[12px] tracking-[.3em] text-kraft reveal">07 · 收个尾</p>
+      <h2 class="font-serif font-black text-[26px] md:text-[38px] leading-snug mt-5 reveal">
+        网络不神秘。它只是把人类做了几百年的物流，<br class="hidden md:block">做到了毫秒级。
+      </h2>
+      <p class="mt-7 text-[14.5px] leading-loose text-paper/65 max-w-2xl mx-auto reveal">
+        写地址、拆包裹、一站站转发、签收、丢件重发、拆开拼装——这套流程你早就熟悉。
+        以后再看"三次握手""分组交换""路由转发"，脑子里浮现的应该是一张张快递单。
+      </p>
+
+      <div class="grid sm:grid-cols-3 gap-4 mt-12 text-left">
+        <div class="reveal rounded-2xl border border-paper/15 p-5">
+          <p class="text-[11px] tracking-[.2em] text-kraft">类比一</p>
+          <p class="font-serif font-bold mt-2">分层 = 岗位分工</p>
+          <p class="text-[12.5px] text-paper/55 mt-1.5 leading-relaxed">换车不用改地址，换 WiFi 不用改网址。</p>
+        </div>
+        <div class="reveal rounded-2xl border border-paper/15 p-5">
+          <p class="text-[11px] tracking-[.2em] text-kraft">类比二</p>
+          <p class="font-serif font-bold mt-2">分组 = 拆件寄</p>
+          <p class="text-[12.5px] text-paper/55 mt-1.5 leading-relaxed">大件拆小，谁的路空谁先走，拼起来还是原样。</p>
+        </div>
+        <div class="reveal rounded-2xl border border-paper/15 p-5">
+          <p class="text-[11px] tracking-[.2em] text-kraft">类比三</p>
+          <p class="font-serif font-bold mt-2">协议 = 共同的行规</p>
+          <p class="text-[12.5px] text-paper/55 mt-1.5 leading-relaxed">没人总指挥，大家只是都守同一套规矩。</p>
+        </div>
+      </div>
+
+      <p class="mt-12 text-[12px] text-paper/35 max-w-2xl mx-auto leading-relaxed reveal">
+        一点诚实的提醒：类比终究是类比。真实网络不是一条笔直的路，而是无数台机器在毫秒之间接力；
+        包裹也不一定按寄出的顺序到达。真正精确的答案，还得回到教材里的那几张协议图。
+      </p>
+
+      <a href="#top" class="inline-flex items-center gap-2 mt-10 px-6 py-3 rounded-full bg-paper text-ink text-[13.5px] hover:bg-signal hover:text-paper transition reveal">
+        回到开头
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="bg-ink text-paper/40 text-[12px] border-t border-paper/10">
+  <div class="max-w-6xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <p>《计算机网络》生活化图解 · 用寄快递理解上网</p>
+    <p>内容为教学类比，具体实现以协议标准为准</p>
+  </div>
+</footer>
+
+<script>
+  // 顶部阅读进度
+  const progress = document.getElementById('progress');
+  const onScroll = () => {
+    const h = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + '%';
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 入场动效
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+
+  // 分层标签切换
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.tab-panel');
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabBtns.forEach((b) => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      const idx = btn.dataset.tab;
+      panels.forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== idx));
+    });
+  });
+
+  // 封装演示
+  const items = Array.from(document.querySelectorAll('.pack-item'));
+  const btnPack = document.getElementById('btnPack');
+  const btnUnpack = document.getElementById('btnUnpack');
+  const btnReset = document.getElementById('btnReset');
+  let timers = [];
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  btnPack.addEventListener('click', () => {
+    clearTimers();
+    items.forEach((el) => el.classList.remove('show'));
+    items.forEach((el, i) => {
+      timers.push(setTimeout(() => el.classList.add('show'), 140 * i));
+    });
+  });
+
+  btnUnpack.addEventListener('click', () => {
+    clearTimers();
+    items.forEach((el) => el.classList.add('show'));
+    [...items].reverse().forEach((el, i) => {
+      timers.push(setTimeout(() => el.classList.remove('show'), 180 * i));
+    });
+  });
+
+  btnReset.addEventListener('click', () => {
+    clearTimers();
+    items.forEach((el) => el.classList.remove('show'));
+  });
+
+  // 旅程步骤：滚到视野中间就点亮
+  const steps = document.querySelectorAll('.step');
+  const stepObs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) e.target.classList.add('on');
+    });
+  }, { rootMargin: '-42% 0px -42% 0px', threshold: 0 });
+  steps.forEach((s) => stepObs.observe(s));
+
+  // FAQ：一次只展开一个
+  const details = document.querySelectorAll('details.faq');
+  details.forEach((d) => {
+    d.addEventListener('toggle', () => {
+      if (d.open) details.forEach((o) => { if (o !== d) o.open = false; });
+    });
+  });
+</script>
+</body>
+</html>
